@@ -1,0 +1,17 @@
+// Generated at build time by cmake/WriteBuildInfo.cmake. Do not edit.
+#pragma once
+
+#include <string_view>
+
+namespace rialtix::build_info {
+
+// Short commit hash, with a "-dirty" suffix if tracked files had uncommitted changes, or
+// "unknown" outside a git checkout.
+inline constexpr std::string_view git_commit = "@RIALTIX_GIT_COMMIT@";
+inline constexpr std::string_view build_type = "@BUILD_TYPE@";
+inline constexpr std::string_view compiler = "@COMPILER@";
+inline constexpr std::string_view cxx_flags = "@CXX_FLAGS@";
+inline constexpr bool sanitizers = @RIALTIX_SANITIZERS_BOOL@;
+inline constexpr bool invariants = @RIALTIX_INVARIANTS_BOOL@;
+
+}  // namespace rialtix::build_info

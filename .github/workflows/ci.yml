@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [gcc-debug, clang-release]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build g++-13 clang-18
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DRIALTIX_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  checks:
+    name: format and boundaries
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format-18
+
+      - name: clang-format
+        run: git ls-files -z '*.cpp' '*.hpp' | xargs -0 --no-run-if-empty clang-format-18 --dry-run --Werror
+
+      - name: Exchange-agnostic code must not include exchange or file code
+        # src/core and src/book stay independent of Nasdaq and of files (docs/DESIGN.md §3).
+        run: |
+          dirs=""
+          for d in src/core src/book; do
+            if [ -d "$d" ]; then dirs="$dirs $d"; fi
+          done
+          if [ -n "$dirs" ] && grep -rnE '#include[[:space:]]*["<](itch|io)/' $dirs; then
+            echo "::error::src/core or src/book includes itch/ or io/"
+            exit 1
+          fi

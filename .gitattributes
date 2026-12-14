@@ -1,0 +1,7 @@
+# LF everywhere, including Windows checkouts: the code is built in WSL/Linux, and CRLF breaks
+# shell scripts and literal-byte test data.
+* text=auto eol=lf
+
+*.pdf binary
+*.png binary
+*.gz binary
