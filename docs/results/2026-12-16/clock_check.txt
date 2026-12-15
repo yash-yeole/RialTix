@@ -1,0 +1,24 @@
+# Clock rate in the WSL guest, 2026-12-16 (task 13). See docs/environment.md, Clock.
+
+## 1. Each guest clock over one interval of 30 s by CLOCK_REALTIME; the host timed the same call
+CLOCK_MONOTONIC        32.951 s
+CLOCK_MONOTONIC_RAW    29.955 s
+CLOCK_BOOTTIME         32.951 s
+CLOCK_REALTIME         30.029 s
+host Stopwatch         30.416 s (includes WSL start-up)
+kernel: tsc: Detected 2803.199 MHz processor
+
+## 2. Kernel clock adjustment (adjtimex, read-only) and time-sync services
+tick 11000 us (normal 10000), freq 0.0 ppm, status 0x2000
+systemd-timesyncd active; chrony, ntp inactive
+
+## 3. Full-day replays timed from outside, before the fix (report clock: steady_clock)
+run 1: steady_clock total_wall_time 238.047 s; outside CLOCK_MONOTONIC 243.008 s, CLOCK_REALTIME 222.413 s
+run 2: steady_clock total_wall_time 261.392 s; outside CLOCK_MONOTONIC 262.215 s, CLOCK_REALTIME 238.681 s
+
+## 4. After the fix: 60,000,000-message replay, wsl-gcc-release (report clock: monotonic_raw)
+inside total_wall_time   29.822 s
+outside MONOTONIC_RAW    30.713 s
+outside REALTIME         30.859 s
+outside MONOTONIC        33.784 s  (ratio to raw 1.1000)
+The inside/outside difference is process start, the page-cache check, book allocation and teardown.

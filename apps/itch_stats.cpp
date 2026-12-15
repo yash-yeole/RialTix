@@ -35,6 +35,7 @@
 #include "itch/messages.hpp"
 #include "itch/parser.hpp"
 #include "rialtix/build_info.hpp"
+#include "stats/clock.hpp"
 
 using namespace std;
 namespace core = rialtix::core;
@@ -352,6 +353,7 @@ void print_feed(const itch::FeedStats& s) {
     const double compute_s = wall_s - read_s;
     printf("\nmessages         %s\n", with_commas(s.messages).c_str());
     printf("bytes            %s\n", with_commas(s.bytes).c_str());
+    printf("clock            %s\n", string(rialtix::stats::MonotonicRawClock::kName).c_str());
     printf("total_wall_time  %8.3f s\n", wall_s);
     printf("read_time        %8.3f s   (%.0f MB/s)\n", read_s,
            read_s > 0 ? static_cast<double>(s.bytes) / 1e6 / read_s : 0.0);

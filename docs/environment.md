@@ -2,7 +2,7 @@
 
 The machine, toolchain, data and spec that every RialTix result was produced on. Perf-log entries refer to this file; update it whenever one of these changes, and date the change.
 
-Last checked: 2026-12-15. Rows marked _pending_ are filled in once the command in that row has run.
+Last checked: 2026-12-16 (clock rate). Rows marked _pending_ are filled in once the command in that row has run.
 
 ## Host
 
@@ -34,9 +34,10 @@ Last checked: 2026-12-15. Rows marked _pending_ are filled in once the command i
 | Available clocksources | `tsc hyperv_clocksource_tsc_page hyperv_clocksource_msr acpi_pm` |
 | TSC frequency | 2803.199 MHz (kernel boot log: `tsc: Detected 2803.199 MHz processor`) |
 | TSC flags | `constant_tsc`, `nonstop_tsc`, `tsc_reliable`, `tsc_known_freq`, `rdtscp`: each on 20/20 vCPUs |
-| Clock used for timing | _pending: decided by the §9.3 experiment (task 17)_ |
+| Clock rate (2026-12-16) | **`CLOCK_MONOTONIC`, and therefore `steady_clock`, runs 10% fast in this guest.** The kernel's `adjtimex` tick is 11000 µs instead of 10000 (frequency offset 0 ppm), which speeds the clock up by exactly 1.100×. Over one interval timed by the host: `CLOCK_MONOTONIC` 32.951 s, `CLOCK_MONOTONIC_RAW` 29.955 s, `CLOCK_REALTIME` 30.029 s, and the host's stopwatch 30.4 s including WSL start-up. `CLOCK_REALTIME` stays right only because the host's time sync keeps stepping it back; `CLOCK_MONOTONIC_RAW` (TSC × calibrated frequency, no adjustment) agrees with the host. The full-day replays (task 13), timed from outside, show the same: monotonic 243.0 s vs realtime 222.4 s, and 262.2 s vs 238.7 s. The only time-sync service running is `systemd-timesyncd`; what set the tick is not known yet. **Every absolute time measured with `steady_clock` here is 10% too long.** Ratios between runs on the same clock are not affected. |
+| Clock used for timing | **`CLOCK_MONOTONIC_RAW`** (`stats::MonotonicRawClock`) for every throughput time since 2026-12-16 (task 13). Checked on a 60M-message replay: the report measured 29.82 s and, from outside, `CLOCK_MONOTONIC_RAW` measured 30.71 s and realtime 30.86 s, while `CLOCK_MONOTONIC` measured 33.78 s. Whether per-message latency uses TSC is decided by the §9.3 experiment (task 17). Evidence: [`results/2026-12-16/clock_check.txt`](results/2026-12-16/clock_check.txt) |
 
-Because the clocksource is `tsc`, `steady_clock` (vDSO `CLOCK_MONOTONIC`) and raw `rdtsc` read the same counter; see [DESIGN.md §9.3](DESIGN.md).
+Because the clocksource is `tsc`, `steady_clock` (vDSO `CLOCK_MONOTONIC`) and raw `rdtsc` read the same counter, but `CLOCK_MONOTONIC` scales it by the kernel's tick and frequency adjustment, so here they disagree by 10%; see [DESIGN.md §9.3](DESIGN.md).
 
 ## Toolchain
 

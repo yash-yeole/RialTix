@@ -1,0 +1,39 @@
+# rialtix_replay, first 10,000,000 messages, wsl-gcc-debug (ASan + UBSan + invariant checks), --checkpoint-every 1000000.
+# stderr held 7 Crossed anomaly lines (not kept: they contain prices) and no sanitizer or invariant report.
+# The last line is the process time measured by date(1), CLOCK_REALTIME.
+
+rialtix_replay  book v1  commit 79debf6c12c4-dirty  Debug  GNU 13.3.0
+input              rialtix-data/01302019.NASDAQ_ITCH50
+page cache         0.00 GB of 11.25 GB resident before the run (0%; this machine's cache only)
+messages           10,000,000 (314,608,616 bytes)
+total_wall_time      38.590 s
+read_time             0.173 s   (1827 MB/s)
+compute_time         38.417 s
+throughput              0.3 M messages/s of compute_time
+
+Book
+  live orders      340,926 at the end
+  peak live orders 340,926
+  peak RSS         506.4 MiB
+  digest           0x58494d2df6ba0963
+  checkpoints      10
+
+Book results                    Ok    UnknownOrder  DuplicateOrder    ZeroQuantity        Overfill
+  add                    3,912,851               0               0               0               0
+  execute                   42,672               0               0               0               0
+  cancel                 1,067,667               0               0               0               0
+  delete                 3,545,789               0               0               0               0
+  replace                  449,014               0               0               0               0
+
+Instruments
+  directories      8,713 (repeats 1, symbol changes 0)
+  no instrument    0 (locate 0: skipped)
+  undefined        0 (no R yet: applied)
+  crossed / locked 7 / 0
+
+Data
+  [PASS] no rejected frames (Empty, UnknownType, BadLength, BadField: 0)
+  [PASS] input ends on a frame boundary
+
+result  OK (exit 0)
+exit 0, 34 s

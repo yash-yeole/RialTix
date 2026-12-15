@@ -6,3 +6,9 @@ target_link_libraries(rialtix_itch_stats PRIVATE
   rialtix::options
   rialtix::itch
   rialtix::build_info)
+
+# Replays an ITCH file through the order books: counts, timing, digest, peak RSS, JSON report.
+add_executable(rialtix_replay replay.cpp)
+target_link_libraries(rialtix_replay PRIVATE
+  rialtix::options
+  rialtix::replay)

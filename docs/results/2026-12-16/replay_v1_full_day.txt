@@ -1,0 +1,78 @@
+# rialtix_replay --book v1, full day, wsl-gcc-release, two runs (run 1 with --checkpoint-every 10000000).
+# The last line of each run times the process from outside with CLOCK_MONOTONIC and CLOCK_REALTIME.
+# CLOCK_MONOTONIC (steady_clock) ran 10% fast in this guest: kernel tick 11000 instead of 10000.
+# Anomaly lines (stderr) are not kept here: they contain prices. Their counts are in the report.
+
+## run 1
+rialtix_replay  book v1  commit 79debf6c12c4-dirty  Release  GNU 13.3.0
+input              rialtix-data/01302019.NASDAQ_ITCH50
+page cache         0.33 GB of 11.25 GB resident before the run (3%; this machine's cache only)
+messages           368,366,634 (11,245,883,092 bytes)
+total_wall_time     238.047 s
+read_time            20.969 s   (536 MB/s)
+compute_time        217.078 s
+throughput              1.7 M messages/s of compute_time
+
+Book
+  live orders      0 at the end
+  peak live orders 1,742,866
+  peak RSS         250.7 MiB
+  digest           0xcbf29ce484222325
+  checkpoints      36
+
+Book results                    Ok    UnknownOrder  DuplicateOrder    ZeroQuantity        Overfill
+  add                  164,696,353               0               0               0               0
+  execute                8,255,881               0               0               0               0
+  cancel                 4,669,874               0               0               0               0
+  delete               158,273,361               0               0               0               0
+  replace               27,222,746               0               0               0               0
+
+Instruments
+  directories      8,713 (repeats 1, symbol changes 0)
+  no instrument    0 (locate 0: skipped)
+  undefined        0 (no R yet: applied)
+  crossed / locked 329 / 48
+
+Data
+  [PASS] no rejected frames (Empty, UnknownType, BadLength, BadField: 0)
+  [PASS] input ends on a frame boundary
+
+result  OK (exit 0)
+run 1: exit 0; outside: monotonic 243.008 s, realtime 222.413 s
+
+## run 2
+rialtix_replay  book v1  commit 79debf6c12c4-dirty  Release  GNU 13.3.0
+input              rialtix-data/01302019.NASDAQ_ITCH50
+page cache         6.45 GB of 11.25 GB resident before the run (57%; this machine's cache only)
+messages           368,366,634 (11,245,883,092 bytes)
+total_wall_time     261.392 s
+read_time            31.885 s   (353 MB/s)
+compute_time        229.507 s
+throughput              1.6 M messages/s of compute_time
+
+Book
+  live orders      0 at the end
+  peak live orders 1,742,866
+  peak RSS         250.6 MiB
+  digest           0xcbf29ce484222325
+  checkpoints      0
+
+Book results                    Ok    UnknownOrder  DuplicateOrder    ZeroQuantity        Overfill
+  add                  164,696,353               0               0               0               0
+  execute                8,255,881               0               0               0               0
+  cancel                 4,669,874               0               0               0               0
+  delete               158,273,361               0               0               0               0
+  replace               27,222,746               0               0               0               0
+
+Instruments
+  directories      8,713 (repeats 1, symbol changes 0)
+  no instrument    0 (locate 0: skipped)
+  undefined        0 (no R yet: applied)
+  crossed / locked 329 / 48
+
+Data
+  [PASS] no rejected frames (Empty, UnknownType, BadLength, BadField: 0)
+  [PASS] input ends on a frame boundary
+
+result  OK (exit 0)
+run 2: exit 0; outside: monotonic 262.215 s, realtime 238.681 s

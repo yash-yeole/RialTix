@@ -9,9 +9,14 @@ add_executable(rialtix_tests
   book/order_book_v1_invariants_test.cpp
   book/book_manager_test.cpp
   io/file_reader_test.cpp
+  io/page_cache_test.cpp
   itch/framing_test.cpp
   itch/parser_test.cpp
-  itch/feed_test.cpp)
+  itch/feed_test.cpp
+  stats/clock_test.cpp
+  stats/resources_test.cpp
+  replay/options_test.cpp
+  replay/replay_test.cpp)
 
 # The pipe tests use a writer thread.
 find_package(Threads REQUIRED)
@@ -22,6 +27,8 @@ target_link_libraries(rialtix_tests PRIVATE
   rialtix::book
   rialtix::io
   rialtix::itch
+  rialtix::stats
+  rialtix::replay
   rialtix::build_info
   Threads::Threads
   GTest::gtest_main)

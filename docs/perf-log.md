@@ -80,4 +80,6 @@ Per run:
   - The likely cause is a second cache that `fincore` can't see: Windows caching the WSL disk image (`ext4.vhdx` on D:) in host memory. Once it held enough of the file, runs 3–5 read at about 4 GB/s instead of 0.5 GB/s.
   - So a `fincore` label alone doesn't describe where the bytes came from. This confirms the rule of comparing `compute_time` only. The cold/warm protocol (task 18) has to account for the host cache.
 
+**Clock caveat (found later on 2026-12-16, task 13):** `steady_clock` in this WSL guest was found running 10% fast: the kernel tick was 11000 µs instead of 10000 (see [environment.md](environment.md), Clock). It is not known whether that adjustment was already in effect during these runs. If it was, every time above is 10% too long, and the true figures are a `compute_time` of 3.62 s, 101.7 M messages/s and 9.8 ns per message. Since then the feed loop times with `CLOCK_MONOTONIC_RAW`, which agrees with the host, and this entry is re-measured with it on the next clean commit.
+
 **Raw data:** [`docs/results/2026-12-16/itch_stats_parse_only.txt`](results/2026-12-16/itch_stats_parse_only.txt)

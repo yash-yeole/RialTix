@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "tool": "rialtix_replay",
+  "build": {
+    "git_commit": "79debf6c12c4-dirty",
+    "build_type": "Release",
+    "compiler": "GNU 13.3.0",
+    "cxx_flags": "-O3 -DNDEBUG -g",
+    "sanitizers": false,
+    "invariants": false
+  },
+  "options": {
+    "file": "rialtix-data/01302019.NASDAQ_ITCH50",
+    "book": "v1",
+    "max_messages": null,
+    "checkpoint_every": 10000000
+  },
+  "status": {
+    "exit_code": 0,
+    "data_ok": true,
+    "truncated_tail": false,
+    "tail_bytes": 0,
+    "parse_errors": 0
+  },
+  "input": {
+    "bytes_read": 11245883092,
+    "page_cache_before": {
+      "resident_bytes": 327155712,
+      "file_bytes": 11245883092,
+      "resident_fraction": 0.0290912
+    }
+  },
+  "timing": {
+    "clock": "steady_clock",
+    "total_wall_ns": 238047454501,
+    "read_ns": 20969285401,
+    "compute_ns": 217078169100,
+    "throughput_messages_per_s": 1.69693e+06,
+    "read_throughput_bytes_per_s": 5.36303e+08
+  },
+  "messages": {
+    "total": 368366634,
+    "bytes": 11245883092,
+    "by_type": {
+      "A": 162970455,
+      "B": 116,
+      "C": 158886,
+      "D": 158273361,
+      "E": 8096995,
+      "F": 1725898,
+      "H": 8805,
+      "I": 3684511,
+      "J": 62,
+      "L": 193769,
+      "P": 1326184,
+      "Q": 17430,
+      "R": 8714,
+      "S": 6,
+      "U": 27222746,
+      "V": 1,
+      "X": 4669874,
+      "Y": 8821
+    },
+    "by_status": {
+      "Event": 363126929,
+      "Ignored": 5239705,
+      "Empty": 0,
+      "UnknownType": 0,
+      "BadLength": 0,
+      "BadField": 0
+    }
+  },
+  "book": {
+    "live_orders": 0,
+    "peak_live_orders": 1742866,
+    "digest": "0xcbf29ce484222325",
+    "results": {
+      "add": {
+        "Ok": 164696353,
+        "UnknownOrder": 0,
+        "DuplicateOrder": 0,
+        "ZeroQuantity": 0,
+        "Overfill": 0
+      },
+      "execute": {
+        "Ok": 8255881,
+        "UnknownOrder": 0,
+        "DuplicateOrder": 0,
+        "ZeroQuantity": 0,
+        "Overfill": 0
+      },
+      "cancel": {
+        "Ok": 4669874,
+        "UnknownOrder": 0,
+        "DuplicateOrder": 0,
+        "ZeroQuantity": 0,
+        "Overfill": 0
+      },
+      "delete": {
+        "Ok": 158273361,
+        "UnknownOrder": 0,
+        "DuplicateOrder": 0,
+        "ZeroQuantity": 0,
+        "Overfill": 0
+      },
+      "replace": {
+        "Ok": 27222746,
+        "UnknownOrder": 0,
+        "DuplicateOrder": 0,
+        "ZeroQuantity": 0,
+        "Overfill": 0
+      }
+    },
+    "no_instrument": 0,
+    "undefined_instrument": 0,
+    "directories": 8713,
+    "directory_repeats": 1,
+    "symbol_changes": 0,
+    "crossed": 329,
+    "locked": 48
+  },
+  "resources": {
+    "peak_rss_bytes": 262881280
+  },
+  "checkpoints": [
+    {
+      "messages": 10000000,
+      "digest": "0x58494d2df6ba0963",
+      "live_orders": 340926
+    },
+    {
+      "messages": 20000000,
+      "digest": "0x1045226d35ab151f",
+      "live_orders": 1533131
+    },
+    {
+      "messages": 30000000,
+      "digest": "0xe75c72a484a1fd6b",
+      "live_orders": 1548122
+    },
+    {
+      "messages": 40000000,
+      "digest": "0x902bb0602d8c2b71",
+      "live_orders": 1585524
+    },
+    {
+      "messages": 50000000,
+      "digest": "0x5b2c17af90914fdb",
+      "live_orders": 1593422
+    },
+    {
+      "messages": 60000000,
+      "digest": "0xdf1a0c59bbb24b73",
+      "live_orders": 1605440
+    },
+    {
+      "messages": 70000000,
+      "digest": "0x59ac14856de85637",
+      "live_orders": 1614490
+    },
+    {
+      "messages": 80000000,
+      "digest": "0xa0c2c7f52d525881",
+      "live_orders": 1613450
+    },
+    {
+      "messages": 90000000,
+      "digest": "0x46e489a18fda97aa",
+      "live_orders": 1626686
+    },
+    {
+      "messages": 100000000,
+      "digest": "0x0c196a30d3dce91d",
+      "live_orders": 1629079
+    },
+    {
+      "messages": 110000000,
+      "digest": "0x89d3dd208ef4378d",
+      "live_orders": 1627768
+    },
+    {
+      "messages": 120000000,
+      "digest": "0x6c22a775172cf4c2",
+      "live_orders": 1637947
+    },
+    {
+      "messages": 130000000,
+      "digest": "0x78c2cfee722a2eef",
+      "live_orders": 1639491
+    },
+    {
+      "messages": 140000000,
+      "digest": "0xa5dde2ee365d1681",
+      "live_orders": 1640117
+    },
+    {
+      "messages": 150000000,
+      "digest": "0x34379c7be4f1938a",
+      "live_orders": 1642646
+    },
+    {
+      "messages": 160000000,
+      "digest": "0xa3333318612b6592",
+      "live_orders": 1663838
+    },
+    {
+      "messages": 170000000,
+      "digest": "0xbd5f8570c7ec3a00",
+      "live_orders": 1663930
+    },
+    {
+      "messages": 180000000,
+      "digest": "0xcbe60bcac664ca66",
+      "live_orders": 1667028
+    },
+    {
+      "messages": 190000000,
+      "digest": "0x6c7f534c3a843ff7",
+      "live_orders": 1669914
+    },
+    {
+      "messages": 200000000,
+      "digest": "0xa053c0da76ce370a",
+      "live_orders": 1666522
+    },
+    {
+      "messages": 210000000,
+      "digest": "0x937441b1c98d39ce",
+      "live_orders": 1668905
+    },
+    {
+      "messages": 220000000,
+      "digest": "0x00635600888eb7ef",
+      "live_orders": 1619078
+    },
+    {
+      "messages": 230000000,
+      "digest": "0x542566871b770ea2",
+      "live_orders": 1535694
+    },
+    {
+      "messages": 240000000,
+      "digest": "0xd4c3cd2251a8cc0a",
+      "live_orders": 1591813
+    },
+    {
+      "messages": 250000000,
+      "digest": "0xe41d3a642de8d8ed",
+      "live_orders": 1605834
+    },
+    {
+      "messages": 260000000,
+      "digest": "0x3726eba4fce4e0db",
+      "live_orders": 1613392
+    },
+    {
+      "messages": 270000000,
+      "digest": "0x843df972b95eb7d2",
+      "live_orders": 1628083
+    },
+    {
+      "messages": 280000000,
+      "digest": "0x826f70ab4e2af916",
+      "live_orders": 1631174
+    },
+    {
+      "messages": 290000000,
+      "digest": "0x7ca3b45eca162c9a",
+      "live_orders": 1632003
+    },
+    {
+      "messages": 300000000,
+      "digest": "0x24d79749044d1837",
+      "live_orders": 1638630
+    },
+    {
+      "messages": 310000000,
+      "digest": "0x2448f54398ae8c4a",
+      "live_orders": 1644408
+    },
+    {
+      "messages": 320000000,
+      "digest": "0x7812e6863a225085",
+      "live_orders": 1675129
+    },
+    {
+      "messages": 330000000,
+      "digest": "0x558d465586dcb686",
+      "live_orders": 1669956
+    },
+    {
+      "messages": 340000000,
+      "digest": "0x08a2950ff8b5cc67",
+      "live_orders": 1674326
+    },
+    {
+      "messages": 350000000,
+      "digest": "0xdf79da274b76284b",
+      "live_orders": 1710901
+    },
+    {
+      "messages": 360000000,
+      "digest": "0xa2254165a6fd8cfb",
+      "live_orders": 1693786
+    }
+  ]
+}

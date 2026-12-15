@@ -59,7 +59,7 @@ These are all small, and Phase 1 includes them:
 1. **The CLI is the service's only entry point.** `rialtix_replay` writes a versioned JSON report (`"schema": 1`) and uses documented exit codes: 0 OK, 1 usage, 2 input/IO, 3 data-integrity failure such as truncation. The service runs it as a subprocess, so the engine never links any web code.
 2. **`FileReader` reads any file descriptor.** `--file -` reads stdin, and nothing depends on seeking or knowing the file size. The server can stream `pigz -dc file.gz | rialtix_replay --file -`, and there is still no gzip code in C++.
 3. **`Qty = std::uint64_t` from day 1.** This costs nothing in layout: v2's `Order` stays 32 B and v1's 16 B because of alignment padding. Later, crypto sizes scaled to integer lots (e.g. 1e-8 BTC) will fit. `Price` stays `uint32_t`, and adapters scale prices per instrument and reject values that don't fit.
-4. **`stats/clock.hpp` hides TSC vs `steady_clock`.** Non-x86 builds, such as an ARM server, compile with `steady_clock`.
+4. **`stats/clock.hpp` hides the clock choice.** Since task 13 it holds `MonotonicRawClock` (`CLOCK_MONOTONIC_RAW`), which every Linux build can use, ARM included; task 17 decides whether TSC is added for per-message latency. `steady_clock` is not used for measurements: in this WSL guest it runs 10% fast (§9.3).
 5. **Features that add work live in `replay/` only.** Snapshots, progress, stop-at-time and sampling are sink wrappers or loop bounds there. The parser and books never see them, and benchmark commands use none of them.
 
 Deliberately **not** in Phase 1: HTTP, Docker, threads, WebSockets, JSON libraries.
@@ -187,7 +187,8 @@ template <OrderBook Book> class BookManager { public:
   const Book& book(InstrumentId) const;  std::optional<InstrumentId> find(std::string_view) const;
   const BookCounters& counters() const;  std::size_t live_orders() const;  std::size_t peak_live_orders() const; };
 
-// stats/clock.hpp — one choice per build, decided by the §9.3 experiment; steady_clock on non-x86
+// stats/clock.hpp — MonotonicRawClock (CLOCK_MONOTONIC_RAW, a std::chrono clock) since task 13;
+// a TSC Clock is added only if the §9.3 experiment passes
 struct Clock { static std::uint64_t now() noexcept; static double ns_per_tick(); };
 ```
 
@@ -400,7 +401,7 @@ v2 should win when k is small and can lose for deep operations on deep books. §
 
 | Metric | Definition |
 |---|---|
-| `total_wall_time` | `steady_clock` from just before the first `refill()` to just after `run_feed` returns. Excludes process start and report writing. |
+| `total_wall_time` | `CLOCK_MONOTONIC_RAW` (`stats::MonotonicRawClock`) from just before the first `refill()` to just after `run_feed` returns, summed over calls when checkpoints split the run. Excludes process start, digests and report writing. Not `steady_clock`: it runs 10% fast in this WSL guest (§9.3). |
 | `read_time` | Sum of time inside `refill()`: the `read()` syscalls plus the tail move. The bytes may come from the page cache, the SSD or a pipe, and the report never says which unless measured. |
 | `compute_time` | `total_wall_time − read_time`: framing, parsing, book updates and loop overhead. |
 | `throughput` | messages ÷ `compute_time`. The headline v1/v2 metric. |
@@ -426,6 +427,8 @@ Facts so far:
 - The clocksource is `tsc`.
 
 So `steady_clock` (vDSO `CLOCK_MONOTONIC`) and raw `rdtsc` read the **same counter**. The question is overhead, resolution and stability, not which one is "true time".
+
+**Found in task 13 (2026-12-16):** that holds for the counter but not for the scale. `CLOCK_MONOTONIC` applies the kernel's tick adjustment, and here the tick is 11000 µs instead of 10000, so `steady_clock` runs exactly 1.100× fast against the host. `CLOCK_MONOTONIC_RAW` (TSC × calibrated frequency, no adjustment) agrees with the host (environment.md, Clock). Throughput timing therefore already uses `MonotonicRawClock`. In this experiment, read every "`steady_clock`" below as `MonotonicRawClock`: it is the reference in (2) and (4), and the fallback in the decision rule.
 
 `rialtix_clock_probe` (you write it) checks four things:
 1. **Overhead:** 10M back-to-back pairs of `tsc_now()` (fenced `rdtsc`) and of `steady_clock::now()`. Record the median, p99 and max of the empty interval.
@@ -942,8 +945,8 @@ A continuous live connection is attempted only after Milestone A passes.
 | # | Uncertainty | Resolved by / when | If unfavourable |
 |---|---|---|---|
 | 1 | ~~Exact raw size~~ **Resolved (task 7): 11,245,883,092 bytes**, so the disk budget stays ≈ 22 GB | Task 7 (decompress) | — |
-| 2 | Full-day peak RSS for v1 and v2 | Tasks 13 and 24 | Bigger instance, v2 only on the server, or the tracked-books contingency |
-| 3 | TSC vs `steady_clock` | Task 17 | `steady_clock` is used; numbers are reported either way |
+| 2 | Full-day peak RSS for v1 and v2. **v1 measured (task 13): 250.7 MiB** for all books | Tasks 13 and 24 | Bigger instance, v2 only on the server, or the tracked-books contingency |
+| 3 | TSC vs the system clock for per-message latency. **Found (task 13): `steady_clock` runs 10% fast in this WSL guest** (kernel tick 11000 µs instead of 10000), so throughput timing switched to `CLOCK_MONOTONIC_RAW`, which agrees with the host | Task 17 | `MonotonicRawClock` is used; numbers are reported either way |
 | 4 | Whether v2 beats v1 overall, and for deep operations | Tasks 23–24 | Stated honestly in the README; no extra optimisation rounds |
 | 5 | ~~PMU counters and `perf` under WSL2~~ **Resolved (task 1): no PMU.** `perf` works with software events only | Task 1 | `cpu-clock` sampling and cachegrind (now the plan) |
 | 6 | Nasdaq permission to display derived results publicly | D0 (no reply is possible) | The gate stays, or the public demo uses synthetic streams |
@@ -991,4 +994,15 @@ A continuous live connection is attempted only after Milestone A passes.
     - A repeated R with the same symbol is a no-op. A changed symbol is counted and adopted. The book is never reset.
     - Crossed and locked books are counted after accepted adds and replaces only, because only those can create a cross.
     - 13 typed tests (100 in total).
-16. **Next:** task 13, `rialtix_replay`: CLI, `--book`, `--file -`, `--max-messages`, JSON report schema 1, exit codes, checkpoints, the three timing metrics, and the first full-day v1 run.
+16. **Done (task 13):** `apps/rialtix_replay` over the new `replay/` library (`options`, `run<Book>()`, text and JSON reports), plus `io/page_cache` (page-cache residency via `mincore`, recorded before every run) and `stats/resources` (peak RSS).
+    - **Command line:** `--file <path|->`, `--book v1|v2` (v2 refused until it exists), `--max-messages`, `--checkpoint-every N` (digest after every N frames, taken between `run_feed` calls so it is never timed), `--report <file.json>` (schema 1, written through a temp file and a rename), `--version`, `--help`.
+    - **Exit codes:** 0 ok, 1 usage, 2 input or I/O, 3 data integrity (rejected frames or a truncated tail). Book anomalies are reported but never change the exit code.
+    - `run_feed` is now resumable: counts and times add up across calls.
+    - 27 new tests (127 in total).
+    - CI gains a smoke step: `tools/make_test_itch.py` writes a synthetic day; the JSON report must parse with `schema == 1`; stdin must work; a truncated file must exit 3. This is the §V.1 "JSON parse" check.
+    - **Gate V.3, correctness half, is met on the full day:** 368,366,634 frames; 0 `UnknownOrder`, `DuplicateOrder`, `ZeroQuantity` and `Overfill`; every order gone by the close. Peak live orders 1,742,866; **peak RSS 250.7 MiB** (v1, all books). The first 10M frames are clean under ASan, UBSan and invariants. Details are in itch-notes §11.
+    - **Found:** `steady_clock` runs 10% fast in this WSL guest: the kernel tick is 11000 µs. Those full-day runs measured `compute_time` as 217–230 s by that clock, about 1.7 M messages/s.
+    - **Fixed in the same task:** `stats/clock.hpp` adds `MonotonicRawClock` (`CLOCK_MONOTONIC_RAW`), and `run_feed` times with it, so `rialtix_replay` and `rialtix_itch_stats` both use it. Reports name the clock (`"clock": "monotonic_raw"`). 5 clock tests (132 in total).
+    - **Checked:** on a 60M-message replay, the report said 29.82 s; from outside, `CLOCK_MONOTONIC_RAW` said 30.71 s and realtime 30.86 s, while `CLOCK_MONOTONIC` said 33.78 s (1.100×). The difference between inside and outside is process start and teardown. Evidence: `results/2026-12-16/clock_check.txt`.
+    - The replay perf-log entry, and a re-run of the parse-only entry, are made on the clean commit.
+17. **Next:** perf-log entries on the clean commit (full-day v1 replay; parse-only re-measured with the new clock), then task 14: `slice_itch.py`, `compare_snapshots.py`, `SnapshotSink` with `--track` and `--snapshots`.

@@ -205,3 +205,28 @@ What this means for the book:
 - Adds and deletes are 87% of all messages, so `add` and `remove` dominate the book's cost.
 - Executions (`E` + `C`) are only 2.2%.
 - Replaces are 7.4%, so their remove-then-add path matters.
+
+## 11. Full-day replay through the books (task 13)
+
+From `rialtix_replay --book v1` on the whole raw file (2026-12-16, GCC Release build). Two passes, one with digest checkpoints every 10M frames, gave identical counts. The report is in [`results/2026-12-16/replay_v1_full_day.json`](results/2026-12-16/replay_v1_full_day.json).
+
+| Item | Value |
+|---|---|
+| Frames replayed | **368,366,634**; no rejected frames, no truncated tail; exit code 0 |
+| Accepted operations | add 164,696,353 (= `A` + `F`), execute 8,255,881 (= `E` + `C`), cancel 4,669,874 (= `X`), delete 158,273,361 (= `D`), replace 27,222,746 (= `U`). Every book message was accepted. |
+| `UnknownOrder`, `DuplicateOrder`, `ZeroQuantity`, `Overfill` | **0** for every operation |
+| `NoInstrument`, `UndefinedInstrument` | 0, 0 |
+| Instruments | 8,713 locates; 1 repeated `R` (locate 1335, §10), 0 symbol changes |
+| Live orders at the end | **0.** Every order is deleted or fully executed by the close, so every book ends empty and the final digest is the FNV-1a offset basis, `0xcbf29ce484222325`. |
+| Peak live orders | **1,742,866** |
+| Peak RSS, all books, v1 | **250.7 MiB** (262,881,280 bytes, `getrusage`) |
+| Crossed / locked after an accepted add or replace | 329 / 48 |
+| Checkpoints | 36 digests, one every 10M frames. The 10M digest, `0x58494d2df6ba0963`, equals the final digest of a separate Debug + ASan + invariants run of the first 10M frames. |
+
+**The first 10M frames under ASan, UBSan and the per-operation invariant checks** (GCC Debug): exit 0, no sanitizer or invariant report, 0 `UnknownOrder`, `DuplicateOrder`, `ZeroQuantity` and `Overfill`. Output: [`results/2026-12-16/replay_v1_debug_asan_10m.txt`](results/2026-12-16/replay_v1_debug_asan_10m.txt).
+
+**Crossed and locked books** are counted, not treated as errors (§7). Only the first 20 of each kind are logged. Those 40 come from four stocks:
+- one before the open (07:27 to 07:29);
+- three between 09:46 and 10:28, one of them with many crossing and locking adds within a few milliseconds at 10:27:49.
+
+That pattern fits halts and reopening auctions, where the book is not matched continuously. It has not yet been checked per stock against the `H` (trading action) messages; the reference comparison (task 16) can confirm it.
