@@ -22,7 +22,7 @@ ctest --preset gcc-debug
 
 ## Data
 
-Market data is never committed. The replay uses Nasdaq's public ITCH 5.0 sample file for 30 January 2019, downloaded into `data/` (git-ignored) and checked against its published md5.
+Market data is never committed. The replay uses Nasdaq's public ITCH 5.0 sample file for 30 January 2019, downloaded into `data/` (git-ignored) and checked by its exact size and gzip's built-in CRC32.
 
 ## Documentation
 

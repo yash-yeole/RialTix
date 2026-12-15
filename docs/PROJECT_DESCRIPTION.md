@@ -1,6 +1,6 @@
 ITCH Feed Handler and Order Book in C++ — Project Description
 
-Dec 14, 2026 · @Sakshi
+Dec 14, 2026 
 Overview
 A C++20 program that replays a full trading day of real Nasdaq market data (TotalView-ITCH 5.0) and rebuilds the live order book for every stock, then makes it measurably faster. Built from scratch in 2–3 weeks as a resume project for quant-firm and C++ roles.
 What it does, in one line: reads Nasdaq's raw binary message stream (orders added, cancelled, executed, replaced) and keeps an exact, up-to-date picture of who wants to buy and sell each stock at each price.

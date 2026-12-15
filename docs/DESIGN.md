@@ -11,7 +11,7 @@ You write every core line (book, parser, BookManager, Python reference) with my 
 
 **Settled with you:**
 - v2 price levels: a sorted contiguous array of live levels, with the best price at the back.
-- The Ubuntu-24.04 WSL distro moves to D:, and the repo and data live inside WSL's Linux disk (`~/rialtix`).
+- The Ubuntu-24.04 WSL distro lives on D:. The repo stays at `D:\PROJECTS\RialTix` and is built from WSL (`/mnt/d/PROJECTS/RialTix`). Build output (`~/rialtix-build/`) and market data (`~/rialtix-data/`) live on WSL's own disk. Measured on the skeleton, a one-file rebuild takes ~2 s this way and ~8.5 s with the build output on D:. The ~11 GB data file is never read through `/mnt/d`, which would distort `read_time`.
 - RialTix is built in three phases (§P). Phase 1 is the C++ engine and must stand on its own.
 
 **Revision 2 changes, from your review:**
@@ -82,7 +82,7 @@ Correctness rests on five things:
 Then measure throughput, latency, memory and allocations repeatably, optimise once (v2), and publish with CI, a README and one before/after graph.
 
 **Assumptions** (✔ = verified 2026-12-14):
-- ✔ **Data.** `01302019.NASDAQ_ITCH50.gz` is at emi.nasdaq.com: 4,764,426,091 bytes, md5 file published, and the server supports range requests (`Accept-Ranges: bytes`). Uncompressed size is **≈ 11.25 GB**: the gzip trailer gives the size mod 2³², and a decompressed 64 MB sample (ratio ≈ 2.5) selects 11.25 GB over the 15.5 GB alternative. Task 7 confirms the exact size.
+- ✔ **Data.** `01302019.NASDAQ_ITCH50.gz` is at emi.nasdaq.com: 4,764,426,091 bytes, and the server supports range requests (`Accept-Ranges: bytes`). An md5 file is listed beside it, but the server returns 404 for it (checked 2026-12-15). Integrity is therefore checked by exact size plus gzip's built-in CRC32 over the whole decompressed stream (`pigz -t`), and we record our own sha256. Uncompressed size is **≈ 11.25 GB**: the gzip trailer gives the size mod 2³², and a decompressed 64 MB sample (ratio ≈ 2.5) selects 11.25 GB over the 15.5 GB alternative. Task 7 confirms the exact size.
 - ✔ **Spec** (ITCH 5.0, revision Apr 2023):
   - Integers are big-endian and unsigned; alpha fields are space-padded.
   - Price(4) maxes out at 2,000,000,000.
@@ -313,7 +313,7 @@ v2 should win when k is small and can lose for deep operations on deep books. §
 |---|---|
 | Misread offsets shared by C++ and Python | You transcribe the notes from the PDF and I cross-check them. Literal-byte parser tests use a distinct value per field. `itch_stats` checks that the A/F `stock` field equals the R symbol on 100% of messages. Python uses its own parser. |
 | Length mismatches, unknown types | Strict `==` length check per type. Mismatches and unknown types are skipped via the length prefix and counted. Expected 0 on the 2019 file. |
-| Truncated or corrupt file | `md5sum -c`. `truncated_tail` → exit code 3. The last message must be **type `S` with event code `C`**, and `itch_stats` checks that the `O S Q M E C` event order holds. |
+| Truncated or corrupt file | Exact size + `pigz -t` (gzip CRC32 and length over the decompressed stream); sha256 recorded. `truncated_tail` → exit code 3. The last message must be **type `S` with event code `C`**, and `itch_stats` checks that the `O S Q M E C` event order holds. |
 | Endianness, 6-byte timestamps | Byte-pattern tests (`01 02 … 08`); UBSan in CI. |
 | E/C/X/U semantics | A full fill has no D, so qty reaching 0 removes the order. C's price is the print price, never the order's. U inherits the side and always loses priority. |
 | Unknown or duplicate refs, overfills | Policy table. **Expected 0 on a full-day replay from the file start.** Any non-zero count is a bug until explained. Slices are always prefixes. |
@@ -498,7 +498,7 @@ rialtix/
 ├── bench/        book_depth_bench.cpp  parser_bench.cpp
 ├── tools/        slice_itch.py  ref_book.py  compare_snapshots.py  plot_results.py  bench.sh  requirements.txt
 ├── docs/         DESIGN.md  PROJECT_DESCRIPTION.md  itch-notes.md  environment.md  correctness.md  perf-log.md  img/  results/
-├── data/         (git-ignored)
+├── data/         (git-ignored; on the dev machine the data lives in WSL at ~/rialtix-data instead)
 └── .github/workflows/ci.yml
 ```
 
@@ -524,7 +524,7 @@ rialtix/
 
 | # | Task | Owner | Est. | Acceptance |
 |---|---|---|---|---|
-| 1 | WSL move to D: (export a backup first); toolchain (gcc-13, clang, cmake, ninja, ccache, gdb, python3-venv, pigz, heaptrack, valgrind, linux-tools); VS Code Remote-WSL; PMU probe; download + md5 | You (I give commands) | 1.5 h | `md5sum -c` OK; versions, clocksource and TSC flags in `docs/environment.md` |
+| 1 | WSL move to D: (export a backup first); toolchain (gcc-13, clang, cmake, ninja, ccache, gdb, python3-venv, pigz, heaptrack, valgrind, linux-tools); VS Code Remote-WSL; PMU probe; download + integrity check | You (I give commands) | 1.5 h | Size matches, `pigz -t` passes, sha256 recorded; versions, clocksource and TSC flags in `docs/environment.md` |
 | 2 | Skeleton: CMake, presets, deps, warnings, sanitizers, build_info, formats, `.gitignore`/`.gitattributes`, CI, smoke test, `DESIGN.md`, perf-log template | AI | 1.5 h (+0.5 review) | All presets build and test locally; CI green |
 | 3 | Core headers: types (`Qty = uint64_t`), events, `BookResult`, views, both concepts | You | 1.5 h | GCC and Clang compile; `static_assert(sizeof(...))` on layouts |
 | 4 | OrderBookV1 part 1: add, remove, top, depth, `queue_at`, `order_count` | You | 2.5 h | First scenarios pass |
@@ -629,7 +629,7 @@ The constraints:
 - `GET /api/datasets`, `GET /api/symbols?q=` serve the dataset manifest and symbol search.
 
 **Cache key:** `sha256` of canonical JSON (sorted keys, no whitespace) containing:
-- `dataset_id`, plus the dataset's checksums from the manifest: Nasdaq's md5 of the `.gz` and our sha256 of the raw file;
+- `dataset_id`, plus the dataset's checksums from the manifest: our sha256 of the `.gz` and of the raw file;
 - the engine's `git_commit`, `build_type` and compiler, taken from `build_info` (which Phase 1 already embeds in every report and prints with `rialtix_replay --version`);
 - the report `schema` version;
 - normalised parameters: book, sorted upper-case symbols, `until`, `depth`, sample interval.
@@ -704,10 +704,10 @@ A new engine build or dataset therefore never serves a stale result. Builds from
 
 ## P2.3 Data retrieval on the backend
 
-- **Source:** the original public directory, emi.nasdaq.com. Verified today: HTTPS, 4,764,426,091 bytes, `Accept-Ranges: bytes` (resumable), md5 file published.
+- **Source:** the original public directory, emi.nasdaq.com. Verified today: HTTPS, 4,764,426,091 bytes, `Accept-Ranges: bytes` (resumable). The listed md5 file is not served (404).
 - **`tools/fetch_dataset.sh DATE`** (AI) is idempotent:
-  - `curl -fL -C -` into `/data/itch/`, then `md5sum -c`;
-  - writes a manifest (size, md5, uncompressed size, message count, symbol list from `rialtix_itch_stats --json`).
+  - `curl -fL -C -` into `/data/itch/`, then a size check and `pigz -t`;
+  - writes a manifest (sizes, sha256 of the `.gz` and raw files, message count, symbol list from `rialtix_itch_stats --json`).
 - **Disk budget (rechecked).** The gzip trailer plus a decompressed 64 MB sample put the raw file at **≈ 11.25 GB** (≈ 2.36× the `.gz`, not 3×). Task 7 confirms it.
 
   | Item | Size |
@@ -719,11 +719,11 @@ A new engine build or dataset therefore never serves a stale result. Builds from
   | **Total** | **≈ 22 GB** (≈ 26 GB if the raw file turned out to be the 15.5 GB alternative) |
 
 - **Retention: keep both copies.**
-  - The `.gz` is the checksummed original (Nasdaq's md5), so the data can be re-verified or re-decompressed without depending on Nasdaq still hosting it.
+  - The `.gz` is the verified original (exact size and gzip CRC32, sha256 recorded), so the data can be re-verified or re-decompressed without depending on Nasdaq still hosting it.
   - The raw file makes jobs fast, with no gzip decode.
   - On a disk under ~35 GB, keep only the `.gz` and stream `pigz -dc` into `--file -`. Jobs are then slower; measure both and record them in `docs/deployment.md`.
   - `fetch_dataset.sh` checks free space before decompressing.
-- The manifest records the sizes, the `.gz` md5, the raw sha256, the message count and the symbol list. The sha256 feeds the cache key.
+- The manifest records the sizes, the sha256 of both files, the message count and the symbol list. The sha256 feeds the cache key.
 - Locally, D: has 74 GB free, so the WSL disk holds both copies plus builds.
 - **The data stays private** (§P2.5): the dataset volume is never mounted into Caddy, and there is no download endpoint.
 - **Availability risk:** Nasdaq could remove the file. After the first fetch, the copy on the persistent volume is the source of truth, so don't depend on re-downloading.
@@ -765,7 +765,7 @@ A new engine build or dataset therefore never serves a stale result. Builds from
 ## P2.5 Data licensing and what the public UI may show
 
 **What was checked (2026-12-14; not legal advice):**
-- emi.nasdaq.com hosts the sample files with an md5 file but **no licence, README or terms**.
+- emi.nasdaq.com hosts the sample files (an md5 file is listed) but **no licence, README or terms**.
 - Nasdaq's data FAQ points to that directory as "sample data" without stating usage terms.
 - nasdaqtrader.com's copyright notice reserves all rights in its content: nothing may be copied, distributed or displayed without Nasdaq's prior written consent, except fair use. Whether the sample files count as that content is unclear.
 - Nasdaq's data policies license and charge for distributing Nasdaq data **and derived data**. How that applies to a 2019 sample file used for education is not stated.
@@ -907,7 +907,7 @@ A continuous live connection is attempted only after Milestone A passes.
 ## Final decisions
 
 **Phase 1 (engine)**
-1. C++20; GCC 13 primary, Clang secondary; CMake + Ninja; GoogleTest and Google Benchmark via FetchContent. WSL moves to D:, with the repo and data inside WSL.
+1. C++20; GCC 13 primary, Clang secondary; CMake + Ninja; GoogleTest and Google Benchmark via FetchContent. WSL lives on D:. The repo stays on D: and is built from WSL, with build output and data on WSL's own disk.
 2. Chunked POSIX `read()` FileReader for any fd, including stdin. No `mmap`, no gzip in C++.
 3. Byte-wise big-endian decoding; `switch` dispatch into a template sink (`EventSink` concept); no virtual calls on the hot path.
 4. Exchange-agnostic core events. Only `io/` and `itch/` know about files and Nasdaq, enforced by a CI grep.
@@ -945,7 +945,7 @@ A continuous live connection is attempted only after Milestone A passes.
 | 2 | Full-day peak RSS for v1 and v2 | Tasks 13 and 24 | Bigger instance, v2 only on the server, or the tracked-books contingency |
 | 3 | TSC vs `steady_clock` | Task 17 | `steady_clock` is used; numbers are reported either way |
 | 4 | Whether v2 beats v1 overall, and for deep operations | Tasks 23–24 | Stated honestly in the README; no extra optimisation rounds |
-| 5 | PMU counters and `perf` under WSL2 | Task 1 | `cpu-clock` sampling and cachegrind |
+| 5 | ~~PMU counters and `perf` under WSL2~~ **Resolved (task 1): no PMU.** `perf` works with software events only | Task 1 | `cpu-clock` sampling and cachegrind (now the plan) |
 | 6 | Nasdaq permission to display derived results publicly | D0 (no reply is possible) | The gate stays, or the public demo uses synthetic streams |
 | 7 | Bitstamp snapshot/stream alignment (the snapshot has no `event_id`) | L1 | Verify with a tolerance window, or switch to Kraken |
 | 8 | Kraken account and API-token availability in your country, and the KYC level | L1 | Bitstamp |
@@ -953,13 +953,21 @@ A continuous live connection is attempted only after Milestone A passes.
 | 10 | Hosting prices (they rose in 2026) | At sign-up | Recheck; the sizing rule still applies |
 | 11 | Phase 1 effort (≈ 47 h against ~42 h at 2 h/day) | Weekly review | §11 cut list |
 
-## First steps after approval
+## Setup status (2026-12-15)
 
-1. **You:** task 1. In PowerShell:
-   - `wsl --shutdown`
-   - `wsl --export Ubuntu-24.04 D:\WSL\backup\ubuntu-24.04.tar`
-   - `wsl --manage Ubuntu-24.04 --move D:\WSL\Ubuntu-24.04` (your WSL 2.7.11 supports this)
-
-   Then install the toolchain and start the download inside WSL.
-2. **Me:** save this plan as `docs/DESIGN.md` and rename `PROJECT_DESCRIPTION.md.md` → `PROJECT_DESCRIPTION.md`. Then generate the task 2 skeleton. It is best to run me from inside WSL in `~/rialtix`, so I can build and test natively.
-3. **You:** create the GitHub repo and push; CI goes green. Task 3 starts.
+1. **Done:** WSL moved to `D:\WSL\Ubuntu-24.04`. Toolchain installed: GCC 13.3, Clang 18.1.3, clang-format 18.1.3, CMake 3.28.3, Ninja 1.11.1, plus ccache, gdb, pigz, heaptrack and valgrind.
+2. **Done:** this plan saved as `docs/DESIGN.md`, and the task 2 skeleton written. All four presets build and pass their test in WSL with warnings as errors.
+   - On this machine, the git-ignored `CMakeUserPresets.json` adds `wsl-gcc-debug`, `wsl-gcc-release`, `wsl-clang-debug` and `wsl-clang-release`.
+   - They build into `~/rialtix-build/<preset>`. The committed presets (`build/<preset>`) are what CI and fresh clones use.
+3. **Done:** repo pushed to GitHub (you).
+4. **Done:** CI green on the first push.
+5. **Done (Phase 1, task 1):** dataset in `~/rialtix-data`: exact size, `pigz -t` passed, sha256 recorded. Spec revision log checked: no layout change to `S R A F E C X D U` after the data date. `perf` works with software events only (no PMU in WSL2), and `fincore` is installed. Everything is recorded in `docs/environment.md`.
+6. **Done (task 3):** `core/types.hpp`, `core/events.hpp`, `core/event_sink.hpp`, `book/order_book.hpp` and `tests/core/core_types_test.cpp`. Events are ordered for size (24–40 B, `static_assert`ed). Builds and tests pass in `wsl-gcc-debug` and `wsl-clang-debug` with warnings as errors.
+7. **Done (task 4):** `book/order_book_v1.{hpp,cpp}` (`add`, `remove`, `top`, `depth`, `queue_at`, `order_count`, plus `check_invariants`, pulled forward from task 5) in the new `rialtix_book` library. `tests/book/order_book_test.cpp` is a typed suite, so V2 joins by adding one type. Anomaly precedence is documented in the header: add checks DuplicateOrder before ZeroQuantity. 20 tests pass in GCC Debug, Clang Debug and Clang Release.
+8. **Done (task 5):** `execute`, `cancel` and `replace` in OrderBookV1, which now satisfies `OrderBook` (`static_assert`ed). Precedence: execute and cancel check UnknownOrder, then ZeroQuantity, then Overfill; replace checks UnknownOrder, then DuplicateOrder, then ZeroQuantity. All 20 §8 scenarios plus the anomaly cases: 33 tests pass in GCC Debug, Clang Debug and Clang Release. Style: headers spell out `std::`, and `.cpp` files may use `using namespace std;`.
+9. **Done (task 6):** the typed suite covers all 20 §8 scenarios, the policy table, precedence, and moving a book.
+   - `order_book_v1_invariants_test.cpp` corrupts v1 on purpose (through a test-only friend) and proves `check_invariants()` reports each kind of damage.
+   - `order_book_random_test.cpp` runs seeded random operations against a naive model; it is typed, so V2 runs it too. 5 seeds × 800 steps by default (1.7 s in Debug); `RIALTIX_RANDOM_STEPS=20000` for a deep run (passed: 100k operations in Release).
+   - Fixed a latent bug: `OrderBookV1` was copyable, but a copy's id index would point into the original's queues. Copying is now deleted; moving stays.
+   - 43 tests pass in GCC Debug, Clang Debug and Clang Release. The "green in CI" half is confirmed when the user pushes.
+10. **Next:** task 7, decompress the data and write `docs/itch-notes.md`.
