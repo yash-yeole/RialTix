@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <initializer_list>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -94,6 +95,46 @@ TEST(ReplayOptions, RepeatedOptionsAreUsageErrors) {
     EXPECT_THROW(parse({"--file", "f", "--checkpoint-every", "5", "--checkpoint-every", "6"}),
                  UsageError);
     EXPECT_THROW(parse({"--file", "f", "--report", "a", "--report", "b"}), UsageError);
+    EXPECT_THROW(parse({"--file", "f", "--track", "A", "--track", "B", "--snapshots", "s"}),
+                 UsageError);
+    EXPECT_THROW(parse({"--file", "f", "--track", "A", "--snapshots", "s", "--snapshots", "t"}),
+                 UsageError);
+    EXPECT_THROW(
+        parse({"--file", "f", "--track", "A", "--snapshots", "s", "--depth", "3", "--depth", "3"}),
+        UsageError);
+}
+
+TEST(ReplayOptions, TrackSnapshotsAndDepth) {
+    const ParsedArgs parsed =
+        parse({"--file", "f", "--track", "AAPL,BRK.A,ZVZZT", "--snapshots", "snap.txt"});
+    EXPECT_EQ(parsed.options.track, (std::vector<std::string>{"AAPL", "BRK.A", "ZVZZT"}));
+    EXPECT_EQ(parsed.options.snapshots_path, "snap.txt");
+    EXPECT_EQ(parsed.options.depth, rialtix::replay::kDefaultDepth);
+
+    const ParsedArgs deep =
+        parse({"--depth", "1000", "--snapshots", "s", "--track", "ABCDEFGH", "--file", "f"});
+    EXPECT_EQ(deep.options.depth, 1000u);
+    EXPECT_EQ(deep.options.track, (std::vector<std::string>{"ABCDEFGH"}));
+}
+
+TEST(ReplayOptions, TrackSnapshotsAndDepthErrors) {
+    // They go together; --depth needs --snapshots.
+    EXPECT_THROW(parse({"--file", "f", "--track", "AAPL"}), UsageError);
+    EXPECT_THROW(parse({"--file", "f", "--snapshots", "s"}), UsageError);
+    EXPECT_THROW(parse({"--file", "f", "--depth", "5"}), UsageError);
+    // Snapshots cannot go to stdout, which carries the report.
+    EXPECT_THROW(parse({"--file", "f", "--track", "A", "--snapshots", "-"}), UsageError);
+    EXPECT_THROW(parse({"--file", "f", "--track", "A", "--snapshots", ""}), UsageError);
+    for (const std::string_view depth : {"0", "1001", "x"}) {
+        EXPECT_THROW(parse({"--file", "f", "--track", "A", "--snapshots", "s", "--depth", depth}),
+                     UsageError)
+            << depth;
+    }
+    for (const std::string_view track :
+         {"", ",", "A,", ",A", "A,,B", "ABCDEFGHI", "A B", "A|B", "AAPL,AAPL", "A\tB"}) {
+        EXPECT_THROW(parse({"--file", "f", "--track", track, "--snapshots", "s"}), UsageError)
+            << "'" << track << "'";
+    }
 }
 
 }  // namespace

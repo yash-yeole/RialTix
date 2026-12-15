@@ -67,6 +67,14 @@ int main(int argc, char** argv) {
 
     replay::write_text(report, stdout);
     fflush(stdout);
+    if (report.snapshots) {
+        for (const replay::TrackedSymbol& t : report.snapshots->symbols) {
+            if (!t.locate) {
+                fprintf(stderr, "warning: --track %s: no R message defines this symbol\n",
+                        t.symbol.c_str());
+            }
+        }
+    }
     if (!options.report_path.empty()) {
         try {
             replay::write_json_file(report, options.report_path);

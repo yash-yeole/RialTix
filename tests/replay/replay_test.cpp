@@ -1,6 +1,4 @@
 // replay::run<OrderBookV1> end to end on small hand-built ITCH streams, and the JSON report.
-// Field offsets are tested in parser_test.cpp, so these streams are built with the spec
-// constants.
 
 #include <gtest/gtest.h>
 #include <unistd.h>
@@ -17,7 +15,7 @@
 #include <vector>
 
 #include "book/order_book_v1.hpp"
-#include "itch/messages.hpp"
+#include "itch_stream.hpp"
 #include "replay/options.hpp"
 #include "replay/report.hpp"
 #include "replay/run.hpp"
@@ -25,7 +23,6 @@
 
 namespace {
 
-namespace spec = rialtix::itch::spec;
 using rialtix::book::BookResult;
 using rialtix::book::Operation;
 using rialtix::book::OrderBookV1;
@@ -33,99 +30,10 @@ using rialtix::replay::kExitDataIntegrity;
 using rialtix::replay::kExitOk;
 using rialtix::replay::ReplayOptions;
 using rialtix::replay::ReplayReport;
+using rialtix::test::ItchStream;
 using rialtix::test::Pipe;
 using rialtix::test::TempFile;
-using Bytes = std::vector<std::byte>;
-
-// Builds a framed ITCH stream; every message gets the next timestamp.
-class ItchStream {
-public:
-    ItchStream& system(char code) {
-        Bytes m = start(spec::SystemEvent::kType, spec::SystemEvent::kLength, 0);
-        m[spec::SystemEvent::kEventCode] = static_cast<std::byte>(code);
-        return finish(m);
-    }
-    ItchStream& directory(std::uint16_t locate, std::string_view symbol) {
-        Bytes m = start(spec::StockDirectory::kType, spec::StockDirectory::kLength, locate);
-        for (std::size_t i = 0; i < 8; ++i) {
-            m[spec::StockDirectory::kStock + i] =
-                static_cast<std::byte>(i < symbol.size() ? symbol[i] : ' ');
-        }
-        return finish(m);
-    }
-    ItchStream& add(std::uint16_t locate, std::uint64_t id, char side, std::uint32_t qty,
-                    std::uint32_t price) {
-        Bytes m = start(spec::AddOrder::kType, spec::AddOrder::kLength, locate);
-        put(m, spec::AddOrder::kOrderRef, id, 8);
-        m[spec::AddOrder::kSide] = static_cast<std::byte>(side);
-        put(m, spec::AddOrder::kShares, qty, 4);
-        put(m, spec::AddOrder::kPrice, price, 4);
-        return finish(m);
-    }
-    ItchStream& execute(std::uint16_t locate, std::uint64_t id, std::uint32_t qty) {
-        Bytes m = start(spec::OrderExecuted::kType, spec::OrderExecuted::kLength, locate);
-        put(m, spec::OrderExecuted::kOrderRef, id, 8);
-        put(m, spec::OrderExecuted::kExecuted, qty, 4);
-        return finish(m);
-    }
-    ItchStream& cancel(std::uint16_t locate, std::uint64_t id, std::uint32_t qty) {
-        Bytes m = start(spec::OrderCancel::kType, spec::OrderCancel::kLength, locate);
-        put(m, spec::OrderCancel::kOrderRef, id, 8);
-        put(m, spec::OrderCancel::kCancelled, qty, 4);
-        return finish(m);
-    }
-    ItchStream& remove(std::uint16_t locate, std::uint64_t id) {
-        Bytes m = start(spec::OrderDelete::kType, spec::OrderDelete::kLength, locate);
-        put(m, spec::OrderDelete::kOrderRef, id, 8);
-        return finish(m);
-    }
-    ItchStream& replace(std::uint16_t locate, std::uint64_t old_id, std::uint64_t new_id,
-                        std::uint32_t qty, std::uint32_t price) {
-        Bytes m = start(spec::OrderReplace::kType, spec::OrderReplace::kLength, locate);
-        put(m, spec::OrderReplace::kOriginalRef, old_id, 8);
-        put(m, spec::OrderReplace::kNewRef, new_id, 8);
-        put(m, spec::OrderReplace::kShares, qty, 4);
-        put(m, spec::OrderReplace::kPrice, price, 4);
-        return finish(m);
-    }
-    // Any payload, framed as it is (for rejected frames).
-    ItchStream& raw(const Bytes& payload) { return finish(payload); }
-    // The first bytes of a frame and nothing more: a truncated tail.
-    ItchStream& cut(std::size_t n) {
-        const Bytes prefix = {std::byte{0x00}, std::byte{0x13}, std::byte{'D'}, std::byte{0x00}};
-        bytes_.insert(bytes_.end(), prefix.begin(),
-                      prefix.begin() + static_cast<std::ptrdiff_t>(n));
-        return *this;
-    }
-
-    const Bytes& bytes() const { return bytes_; }
-    std::uint64_t frames() const { return frames_; }
-
-private:
-    static void put(Bytes& m, std::size_t offset, std::uint64_t value, std::size_t size) {
-        for (std::size_t i = 0; i < size; ++i) {
-            m[offset + i] = static_cast<std::byte>((value >> (8 * (size - 1 - i))) & 0xff);
-        }
-    }
-    Bytes start(char type, std::size_t length, std::uint16_t locate) {
-        Bytes m(length, std::byte{0});
-        m[spec::kTypeOffset] = static_cast<std::byte>(type);
-        put(m, spec::kLocateOffset, locate, 2);
-        put(m, spec::kTimestampOffset, ++timestamp_, spec::kTimestampSize);
-        return m;
-    }
-    ItchStream& finish(const Bytes& payload) {
-        bytes_.push_back(static_cast<std::byte>(payload.size() >> 8));
-        bytes_.push_back(static_cast<std::byte>(payload.size() & 0xff));
-        bytes_.insert(bytes_.end(), payload.begin(), payload.end());
-        ++frames_;
-        return *this;
-    }
-
-    Bytes bytes_;
-    std::uint64_t frames_ = 0;
-    std::uint64_t timestamp_ = 34'200'000'000'000;  // 09:30
-};
+using Bytes = ItchStream::Bytes;
 
 // Two instruments and every book operation; 12 frames, 10 of them events. At the end three
 // orders are live (4 and 2 on locate 1, 5 on locate 2), and three were live at most.

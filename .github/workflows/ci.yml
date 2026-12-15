@@ -37,28 +37,10 @@ jobs:
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
 
-      - name: Replay smoke test and JSON report
-        # A synthetic day (no market data) through rialtix_replay: the JSON report must parse
-        # with schema 1 (docs/DESIGN.md §8), stdin must work, and a truncated file must exit 3.
-        run: |
-          bin=build/${{ matrix.preset }}/apps/rialtix_replay
-          day="$RUNNER_TEMP/day.itch"
-          python3 tools/make_test_itch.py "$day"
-          "$bin" --file "$day" --checkpoint-every 5 --report "$RUNNER_TEMP/report.json"
-          python3 - "$RUNNER_TEMP/report.json" <<'EOF'
-          import json, sys
-          r = json.load(open(sys.argv[1]))
-          assert r["schema"] == 1, r["schema"]
-          assert r["status"]["exit_code"] == 0, r["status"]
-          assert r["messages"]["total"] == 19, r["messages"]
-          assert r["book"]["live_orders"] == 0, r["book"]
-          assert [c["messages"] for c in r["checkpoints"]] == [5, 10, 15], r["checkpoints"]
-          EOF
-          "$bin" --file - < "$day" > /dev/null
-          python3 tools/make_test_itch.py --truncate "$RUNNER_TEMP/cut.itch"
-          code=0
-          "$bin" --file "$RUNNER_TEMP/cut.itch" > /dev/null || code=$?
-          test "$code" -eq 3
+      - name: Smoke test (synthetic day, JSON report, slices, snapshots)
+        # No market data: tools/make_test_itch.py writes a small synthetic day. The JSON report
+        # must parse with schema 1 (docs/DESIGN.md §8); see the script for the other checks.
+        run: bash tools/smoke_test.sh build/${{ matrix.preset }}/apps/rialtix_replay
 
   checks:
     name: format and boundaries

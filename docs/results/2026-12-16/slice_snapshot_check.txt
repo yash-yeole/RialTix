@@ -1,0 +1,45 @@
+Task 14 real-data check, 2026-12-16 (GCC Release build of rialtix_replay; WSL Ubuntu 24.04).
+Snapshot files contain prices and stay in ~/rialtix-data; only counts and digests are kept here.
+
+== tools/slice_itch.py rialtix-data/01302019.NASDAQ_ITCH50 <out> --past-event Q:10000000
+frames   20,532,164
+bytes    654,217,775
+last ts  09:36:33.854550595
+S event  O at frame 0 (03:03:59.687760787)
+S event  S at frame 219,799 (04:00:00.000181476)
+S event  Q at frame 10,532,163 (09:30:00.000036157)
+slice wall 3.92 s, max RSS 53132 KiB
+exit 0
+cmp: slice == first 654217775 bytes of the raw file
+frames recounted by a separate script: 20532164
+
+== whole file, --past-event Z:0 (no such event): reads to the end, then exit 3
+frames   368,366,634
+bytes    11,245,883,092
+last ts  20:05:00.000033998
+S event  O at frame 0 (03:03:59.687760787)
+S event  S at frame 219,799 (04:00:00.000181476)
+S event  Q at frame 10,532,163 (09:30:00.000036157)
+S event  M at frame 365,323,584 (16:00:00.000113132)
+S event  E at frame 368,335,086 (20:00:00.000021363)
+S event  C at frame 368,366,633 (20:05:00.000033998)
+slice_itch: no S event with code Z in the input
+exit 3
+
+== stdin: head -c 100000000 <raw> | slice_itch.py - <out> --messages 1000
+frames 1,000, bytes 40,874, exit 0
+
+== rialtix_replay --track AAPL,MSFT,QQQ,AMZN --snapshots <file> (depth 5)
+   A: --file <slice>
+   B: --file <raw> --max-messages 20532164
+                 frames      exit  digest              lines    AAPL           MSFT            QQQ             AMZN
+   A (slice)     20,532,164  0     0xb8c1fd9cfc4e2e99  471,143  14: 129,182    5217: 60,651    6449: 215,496   381: 65,814
+   B (prefix)    20,532,164  0     0xb8c1fd9cfc4e2e99  471,143  14: 129,182    5217: 60,651    6449: 215,496   381: 65,814
+   (symbol columns are locate: lines)
+   same digest: True, same book counters: True
+
+== tools/compare_snapshots.py <B snapshots> <A snapshots> --depth 5
+lines: 471,143 and 471,143
+identical (and both pass the format checks)
+compare exit 0, 12.1 s
+snapshot file size 81,303,928 bytes

@@ -1004,5 +1004,12 @@ A continuous live connection is attempted only after Milestone A passes.
     - **Found:** `steady_clock` runs 10% fast in this WSL guest: the kernel tick is 11000 µs. Those full-day runs measured `compute_time` as 217–230 s by that clock, about 1.7 M messages/s.
     - **Fixed in the same task:** `stats/clock.hpp` adds `MonotonicRawClock` (`CLOCK_MONOTONIC_RAW`), and `run_feed` times with it, so `rialtix_replay` and `rialtix_itch_stats` both use it. Reports name the clock (`"clock": "monotonic_raw"`). 5 clock tests (132 in total).
     - **Checked:** on a 60M-message replay, the report said 29.82 s; from outside, `CLOCK_MONOTONIC_RAW` said 30.71 s and realtime 30.86 s, while `CLOCK_MONOTONIC` said 33.78 s (1.100×). The difference between inside and outside is process start and teardown. Evidence: `results/2026-12-16/clock_check.txt`.
-    - The replay perf-log entry, and a re-run of the parse-only entry, are made on the clean commit.
-17. **Next:** perf-log entries on the clean commit (full-day v1 replay; parse-only re-measured with the new clock), then task 14: `slice_itch.py`, `compare_snapshots.py`, `SnapshotSink` with `--track` and `--snapshots`.
+    - The replay perf-log entry, and a re-run of the parse-only entry with the new clock, move into task 18's bench protocol, so they are measured once, the same way, on a clean commit.
+17. **Done (task 14):** snapshots and the two slice and comparison tools.
+    - **`replay/snapshot_sink.hpp`:** `SnapshotSink<Book>` sits between `run_feed` and `BookManager`. It forwards every event unchanged, then writes one itch-notes §9 line after each order message for a tracked locate, from `Book::depth()`. A frame observer advances the frame index, so it counts every frame. Lines go through a 1 MiB `stdio` buffer; nothing is written for untracked locates.
+    - **New options:** `--track SYM,...`, `--snapshots <file>`, `--depth N` (default 5). The JSON report gains `options.track`, `options.snapshots`, `options.depth` and a top-level `snapshots` section (lines, and per symbol its locate or `null` and its line count). Schema stays 1: no consumer existed yet.
+    - **`tools/slice_itch.py`:** byte-exact prefixes in whole frames, `--messages N` or `--past-event CODE:N`; stdin and stdout; exit 3 if the input ends first.
+    - **`tools/compare_snapshots.py`:** the first differing line, field by field, and how many lines differ; `--check` validates the format (itch-notes §9).
+    - **Tests:** 10 new (142 in total); `tests/itch_stream.hpp` is now the shared stream builder. CI's smoke step moved into `tools/smoke_test.sh` and now also slices the synthetic day and compares its snapshots with hand-derived lines.
+    - **Real data:** see itch-notes §12.
+18. **Next:** task 15, `tools/ref_book.py`, with the same policy table as `OrderBookV1`, run on a slice.

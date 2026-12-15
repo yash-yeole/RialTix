@@ -16,7 +16,8 @@ add_executable(rialtix_tests
   stats/clock_test.cpp
   stats/resources_test.cpp
   replay/options_test.cpp
-  replay/replay_test.cpp)
+  replay/replay_test.cpp
+  replay/snapshot_test.cpp)
 
 # The pipe tests use a writer thread.
 find_package(Threads REQUIRED)

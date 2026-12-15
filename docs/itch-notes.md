@@ -152,6 +152,12 @@ Used by `--snapshots` (C++) and `tools/ref_book.py` (Python); `tools/compare_sna
 - One line is written **after every order message (`A F E C X D U`) for a tracked locate**, including rejected ones, whose line simply repeats the unchanged book.
 - No lines are written for other types.
 - Lines end with `\n`. There is no header line.
+- A locate is tracked while its current `R` symbol is one of the `--track` names. A repeated `R` keeps it tracked; an `R` that changes the symbol to an untracked name stops it. Locate 0 is never tracked.
+- `--track` names are 1 to 8 printable ASCII characters without space, `,` or `|`, compared exactly (ITCH symbols are upper case). A name no `R` defines gets no lines; the report gives it `"locate": null` and `rialtix_replay` warns on stderr.
+- `--snapshots` must name a file: stdout carries the text report. `--depth` is 1 to 1000.
+- Indexes count from the first frame of the file given, so a slice made by `slice_itch.py` (a byte-exact prefix) gives exactly the first lines of the full file's snapshots. Checked on real data in task 14 (§12).
+- `tools/slice_itch.py --past-event Q:N` keeps every frame through the 09:30 `S`/`Q` event and N more; `--messages N` keeps the first N.
+- `compare_snapshots.py --check` validates a file against these rules: five fields, integers without leading zeros, bids strictly falling and asks strictly rising, qty ≥ orders ≥ 1, at most `--depth` levels, indexes strictly increasing and timestamps never decreasing down the file.
 
 Example (two bids, one ask):
 
@@ -230,3 +236,16 @@ From `rialtix_replay --book v1` on the whole raw file (2026-12-16, GCC Release b
 - three between 09:46 and 10:28, one of them with many crossing and locking adds within a few milliseconds at 10:27:49.
 
 That pattern fits halts and reopening auctions, where the book is not matched continuously. It has not yet been checked per stock against the `H` (trading action) messages; the reference comparison (task 16) can confirm it.
+
+## 12. Slice and snapshots on real data (task 14)
+
+Output: [`results/2026-12-16/slice_snapshot_check.txt`](results/2026-12-16/slice_snapshot_check.txt). The snapshot files themselves contain prices and are not kept in the repo.
+
+| Item | Value |
+|---|---|
+| System events | `O` frame 0 (03:03:59), `S` frame 219,799 (04:00), `Q` frame 10,532,163 (09:30), `M` frame 365,323,584 (16:00), `E` frame 368,335,086 (20:00), `C` frame 368,366,633 (20:05) |
+| Slice `--past-event Q:10000000` | 20,532,164 frames, 654,217,775 bytes, through 09:36:33; byte-identical to the start of the raw file (`cmp`); 3.9 s and 52 MiB in Python |
+| Snapshots, 4 symbols, depth 5 | 471,143 lines (81 MB): AAPL 129,182, MSFT 60,651, QQQ 215,496, AMZN 65,814 |
+| Slice vs the same prefix of the full file | identical snapshot files, digests (`0xb8c1fd9cfc4e2e99`) and book counters; both pass `compare_snapshots.py` format checks |
+
+This is the slice `ref_book.py` (task 15) and the reference comparison (task 16) start from: it covers the whole pre-market and the first six minutes of continuous trading.

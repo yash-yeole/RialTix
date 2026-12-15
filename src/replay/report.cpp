@@ -212,6 +212,18 @@ string to_json(const ReplayReport& r) {
     } else {
         j.null("checkpoint_every");
     }
+    j.begin_array("track");
+    for (const string& symbol : r.options.track) {
+        j.value({}, symbol);
+    }
+    j.end_array();
+    if (r.options.snapshots_path.empty()) {
+        j.null("snapshots");
+        j.null("depth");
+    } else {
+        j.value("snapshots", r.options.snapshots_path);
+        j.value("depth", static_cast<uint64_t>(r.options.depth));
+    }
     j.end_object();
 
     j.begin_object("status");
@@ -288,6 +300,27 @@ string to_json(const ReplayReport& r) {
     j.begin_object("resources");
     j.value("peak_rss_bytes", r.peak_rss_bytes);
     j.end_object();
+
+    if (r.snapshots) {
+        j.begin_object("snapshots");
+        j.value("lines", r.snapshots->lines);
+        j.begin_array("symbols");
+        for (const TrackedSymbol& t : r.snapshots->symbols) {
+            j.begin_object();
+            j.value("symbol", t.symbol);
+            if (t.locate) {
+                j.value("locate", static_cast<uint64_t>(*t.locate));
+            } else {
+                j.null("locate");
+            }
+            j.value("lines", t.lines);
+            j.end_object();
+        }
+        j.end_array();
+        j.end_object();
+    } else {
+        j.null("snapshots");
+    }
 
     j.begin_array("checkpoints");
     for (const Checkpoint& c : r.checkpoints) {
@@ -382,6 +415,19 @@ void write_text(const ReplayReport& r, FILE* out) {
     line("  no instrument", with_commas(c.no_instrument) + " (locate 0: skipped)");
     line("  undefined", with_commas(c.undefined_instrument) + " (no R yet: applied)");
     line("  crossed / locked", with_commas(c.crossed) + " / " + with_commas(c.locked));
+
+    if (r.snapshots) {
+        fprintf(out, "\nSnapshots\n");
+        line("  file",
+             r.options.snapshots_path + " (depth " + std::to_string(r.options.depth) + ")");
+        line("  lines", with_commas(r.snapshots->lines));
+        for (const TrackedSymbol& t : r.snapshots->symbols) {
+            const string label = "  " + t.symbol;
+            line(label.c_str(), t.locate ? "locate " + std::to_string(*t.locate) + ", " +
+                                               with_commas(t.lines) + " lines"
+                                         : string("never defined by an R message: no lines"));
+        }
+    }
 
     fprintf(out, "\nData\n");
     fprintf(out, "  [%s] no rejected frames (Empty, UnknownType, BadLength, BadField: %s)\n",

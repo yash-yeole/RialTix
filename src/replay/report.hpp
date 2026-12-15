@@ -12,7 +12,7 @@
 // Schema 1 (every key is always present; values are null where they do not apply):
 //   schema, tool,
 //   build      {git_commit, build_type, compiler, cxx_flags, sanitizers, invariants}
-//   options    {file, book, max_messages, checkpoint_every}
+//   options    {file, book, max_messages, checkpoint_every, track: [...], snapshots, depth}
 //   status     {exit_code, data_ok, truncated_tail, tail_bytes, parse_errors}
 //   input      {bytes_read, page_cache_before: {resident_bytes, file_bytes, resident_fraction}}
 //   timing     {clock: "monotonic_raw", total_wall_ns, read_ns, compute_ns,
@@ -22,7 +22,10 @@
 //               no_instrument, undefined_instrument, directories, directory_repeats,
 //               symbol_changes, crossed, locked}
 //   resources  {peak_rss_bytes}
+//   snapshots  null, or {lines, symbols: [{symbol, locate (null if never defined), lines}, ...]}
 //   checkpoints [{messages, digest, live_orders}, ...]
+// The track/snapshots/depth options and the snapshots section were added in task 14, before
+// anything read schema 1.
 // Digests are strings ("0x" + 16 hex digits): JSON numbers lose precision above 2^53 in many
 // readers.
 
@@ -34,6 +37,7 @@
 #include <vector>
 
 #include "book/book_manager.hpp"
+#include "core/types.hpp"
 #include "io/page_cache.hpp"
 #include "itch/feed.hpp"
 #include "replay/options.hpp"
@@ -51,6 +55,20 @@ struct Checkpoint {
     std::uint64_t live_orders = 0;
 };
 
+// One --track symbol and what the snapshot run found for it.
+struct TrackedSymbol {
+    std::string symbol;
+    std::optional<core::InstrumentId> locate;  // from the symbol's R message; nullopt if none came
+    std::uint64_t lines = 0;                   // snapshot lines written for it
+
+    bool operator==(const TrackedSymbol&) const = default;
+};
+
+struct SnapshotSummary {
+    std::uint64_t lines = 0;
+    std::vector<TrackedSymbol> symbols;  // in --track order
+};
+
 struct ReplayReport {
     ReplayOptions options;
     std::optional<io::PageCacheResidency> page_cache_before;  // nullopt for stdin or a pipe
@@ -61,6 +79,7 @@ struct ReplayReport {
     std::uint64_t peak_live_orders = 0;
     std::uint64_t digest = 0;
     std::vector<Checkpoint> checkpoints;
+    std::optional<SnapshotSummary> snapshots;  // set when --snapshots was given
     std::uint64_t peak_rss_bytes = 0;
 
     std::uint64_t compute_ns() const noexcept {
