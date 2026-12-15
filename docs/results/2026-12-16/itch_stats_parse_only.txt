@@ -1,0 +1,294 @@
+[5/5] Linking CXX executable apps/rialtix_itch_stats
+date_utc: 2026-12-15T19:29:55+00:00
+kernel: 6.18.33.2-microsoft-standard-WSL2
+clocksource: tsc
+memtotal: 7979680 kB
+nproc: 20
+
+######## run warmup
+cache_before: 0.00 GB resident of 11.25 GB (0%)
+rialtix_itch_stats  commit 01c3899ba688  Release  GNU 13.3.0
+input   rialtix-data/01302019.NASDAQ_ITCH50
+mode    parse-only
+
+messages         368,366,634
+bytes            11,245,883,092
+total_wall_time    26.862 s
+read_time          23.006 s   (489 MB/s)
+compute_time        3.856 s
+throughput           95.5 M messages/s of compute_time
+
+Messages by type
+  A    Add Order                              162,970,455
+  B    Broken Trade                                   116
+  C    Order Executed with Price                  158,886
+  D    Order Delete                           158,273,361
+  E    Order Executed                           8,096,995
+  F    Add Order with MPID                      1,725,898
+  H    Stock Trading Action                         8,805
+  I    NOII                                     3,684,511
+  J    LULD Auction Collar                             62
+  L    Market Participant Position                193,769
+  P    Trade (non-cross)                        1,326,184
+  Q    Cross Trade                                 17,430
+  R    Stock Directory                              8,714
+  S    System Event                                     6
+  U    Order Replace                           27,222,746
+  V    MWCB Decline Level                               1
+  X    Order Cancel                             4,669,874
+  Y    Reg SHO Restriction                          8,821
+
+Parser statuses
+  Event            363,126,929
+  Ignored            5,239,705
+  Empty                      0
+  UnknownType                0
+  BadLength                  0
+  BadField                   0
+
+Checks
+  [PASS] no Empty, UnknownType, BadLength or BadField frames (0 found)
+  [PASS] input ends on a frame boundary
+
+result  PASS
+exit: 0
+
+######## run 1
+cache_before: 7.09 GB resident of 11.25 GB (63%)
+rialtix_itch_stats  commit 01c3899ba688  Release  GNU 13.3.0
+input   rialtix-data/01302019.NASDAQ_ITCH50
+mode    parse-only
+
+messages         368,366,634
+bytes            11,245,883,092
+total_wall_time    27.977 s
+read_time          24.232 s   (464 MB/s)
+compute_time        3.745 s
+throughput           98.4 M messages/s of compute_time
+
+Messages by type
+  A    Add Order                              162,970,455
+  B    Broken Trade                                   116
+  C    Order Executed with Price                  158,886
+  D    Order Delete                           158,273,361
+  E    Order Executed                           8,096,995
+  F    Add Order with MPID                      1,725,898
+  H    Stock Trading Action                         8,805
+  I    NOII                                     3,684,511
+  J    LULD Auction Collar                             62
+  L    Market Participant Position                193,769
+  P    Trade (non-cross)                        1,326,184
+  Q    Cross Trade                                 17,430
+  R    Stock Directory                              8,714
+  S    System Event                                     6
+  U    Order Replace                           27,222,746
+  V    MWCB Decline Level                               1
+  X    Order Cancel                             4,669,874
+  Y    Reg SHO Restriction                          8,821
+
+Parser statuses
+  Event            363,126,929
+  Ignored            5,239,705
+  Empty                      0
+  UnknownType                0
+  BadLength                  0
+  BadField                   0
+
+Checks
+  [PASS] no Empty, UnknownType, BadLength or BadField frames (0 found)
+  [PASS] input ends on a frame boundary
+
+result  PASS
+exit: 0
+
+######## run 2
+cache_before: 7.05 GB resident of 11.25 GB (63%)
+rialtix_itch_stats  commit 01c3899ba688  Release  GNU 13.3.0
+input   rialtix-data/01302019.NASDAQ_ITCH50
+mode    parse-only
+
+messages         368,366,634
+bytes            11,245,883,092
+total_wall_time    18.306 s
+read_time          14.391 s   (781 MB/s)
+compute_time        3.915 s
+throughput           94.1 M messages/s of compute_time
+
+Messages by type
+  A    Add Order                              162,970,455
+  B    Broken Trade                                   116
+  C    Order Executed with Price                  158,886
+  D    Order Delete                           158,273,361
+  E    Order Executed                           8,096,995
+  F    Add Order with MPID                      1,725,898
+  H    Stock Trading Action                         8,805
+  I    NOII                                     3,684,511
+  J    LULD Auction Collar                             62
+  L    Market Participant Position                193,769
+  P    Trade (non-cross)                        1,326,184
+  Q    Cross Trade                                 17,430
+  R    Stock Directory                              8,714
+  S    System Event                                     6
+  U    Order Replace                           27,222,746
+  V    MWCB Decline Level                               1
+  X    Order Cancel                             4,669,874
+  Y    Reg SHO Restriction                          8,821
+
+Parser statuses
+  Event            363,126,929
+  Ignored            5,239,705
+  Empty                      0
+  UnknownType                0
+  BadLength                  0
+  BadField                   0
+
+Checks
+  [PASS] no Empty, UnknownType, BadLength or BadField frames (0 found)
+  [PASS] input ends on a frame boundary
+
+result  PASS
+exit: 0
+
+######## run 3
+cache_before: 7.12 GB resident of 11.25 GB (63%)
+rialtix_itch_stats  commit 01c3899ba688  Release  GNU 13.3.0
+input   rialtix-data/01302019.NASDAQ_ITCH50
+mode    parse-only
+
+messages         368,366,634
+bytes            11,245,883,092
+total_wall_time     6.866 s
+read_time           2.816 s   (3994 MB/s)
+compute_time        4.050 s
+throughput           91.0 M messages/s of compute_time
+
+Messages by type
+  A    Add Order                              162,970,455
+  B    Broken Trade                                   116
+  C    Order Executed with Price                  158,886
+  D    Order Delete                           158,273,361
+  E    Order Executed                           8,096,995
+  F    Add Order with MPID                      1,725,898
+  H    Stock Trading Action                         8,805
+  I    NOII                                     3,684,511
+  J    LULD Auction Collar                             62
+  L    Market Participant Position                193,769
+  P    Trade (non-cross)                        1,326,184
+  Q    Cross Trade                                 17,430
+  R    Stock Directory                              8,714
+  S    System Event                                     6
+  U    Order Replace                           27,222,746
+  V    MWCB Decline Level                               1
+  X    Order Cancel                             4,669,874
+  Y    Reg SHO Restriction                          8,821
+
+Parser statuses
+  Event            363,126,929
+  Ignored            5,239,705
+  Empty                      0
+  UnknownType                0
+  BadLength                  0
+  BadField                   0
+
+Checks
+  [PASS] no Empty, UnknownType, BadLength or BadField frames (0 found)
+  [PASS] input ends on a frame boundary
+
+result  PASS
+exit: 0
+
+######## run 4
+cache_before: 7.09 GB resident of 11.25 GB (63%)
+rialtix_itch_stats  commit 01c3899ba688  Release  GNU 13.3.0
+input   rialtix-data/01302019.NASDAQ_ITCH50
+mode    parse-only
+
+messages         368,366,634
+bytes            11,245,883,092
+total_wall_time     6.748 s
+read_time           2.764 s   (4068 MB/s)
+compute_time        3.984 s
+throughput           92.5 M messages/s of compute_time
+
+Messages by type
+  A    Add Order                              162,970,455
+  B    Broken Trade                                   116
+  C    Order Executed with Price                  158,886
+  D    Order Delete                           158,273,361
+  E    Order Executed                           8,096,995
+  F    Add Order with MPID                      1,725,898
+  H    Stock Trading Action                         8,805
+  I    NOII                                     3,684,511
+  J    LULD Auction Collar                             62
+  L    Market Participant Position                193,769
+  P    Trade (non-cross)                        1,326,184
+  Q    Cross Trade                                 17,430
+  R    Stock Directory                              8,714
+  S    System Event                                     6
+  U    Order Replace                           27,222,746
+  V    MWCB Decline Level                               1
+  X    Order Cancel                             4,669,874
+  Y    Reg SHO Restriction                          8,821
+
+Parser statuses
+  Event            363,126,929
+  Ignored            5,239,705
+  Empty                      0
+  UnknownType                0
+  BadLength                  0
+  BadField                   0
+
+Checks
+  [PASS] no Empty, UnknownType, BadLength or BadField frames (0 found)
+  [PASS] input ends on a frame boundary
+
+result  PASS
+exit: 0
+
+######## run 5
+cache_before: 7.09 GB resident of 11.25 GB (63%)
+rialtix_itch_stats  commit 01c3899ba688  Release  GNU 13.3.0
+input   rialtix-data/01302019.NASDAQ_ITCH50
+mode    parse-only
+
+messages         368,366,634
+bytes            11,245,883,092
+total_wall_time     6.878 s
+read_time           2.891 s   (3890 MB/s)
+compute_time        3.987 s
+throughput           92.4 M messages/s of compute_time
+
+Messages by type
+  A    Add Order                              162,970,455
+  B    Broken Trade                                   116
+  C    Order Executed with Price                  158,886
+  D    Order Delete                           158,273,361
+  E    Order Executed                           8,096,995
+  F    Add Order with MPID                      1,725,898
+  H    Stock Trading Action                         8,805
+  I    NOII                                     3,684,511
+  J    LULD Auction Collar                             62
+  L    Market Participant Position                193,769
+  P    Trade (non-cross)                        1,326,184
+  Q    Cross Trade                                 17,430
+  R    Stock Directory                              8,714
+  S    System Event                                     6
+  U    Order Replace                           27,222,746
+  V    MWCB Decline Level                               1
+  X    Order Cancel                             4,669,874
+  Y    Reg SHO Restriction                          8,821
+
+Parser statuses
+  Event            363,126,929
+  Ignored            5,239,705
+  Empty                      0
+  UnknownType                0
+  BadLength                  0
+  BadField                   0
+
+Checks
+  [PASS] no Empty, UnknownType, BadLength or BadField frames (0 found)
+  [PASS] input ends on a frame boundary
+
+result  PASS
+exit: 0

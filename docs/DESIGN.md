@@ -983,5 +983,6 @@ A continuous live connection is attempted only after Milestone A passes.
     - **Gate V.2 is met on the full day:** 368,366,634 messages; 0 Empty, UnknownType, BadLength or BadField; no truncated tail; A/F stock field equals its R symbol on 164,696,353 of 164,696,353; S events `O S Q M E C`, last `S`/`C`; timestamps never decrease. Counts are in itch-notes §10.
     - Found: one locate (1335, `CFG-D`) gets a second R with the same symbol, so BookManager must ignore repeats.
     - Found: the raw file can't be fully cached in WSL's 7.6 GiB, so `read_time` varies (24–43 s) and comparisons use `compute_time`.
-    - **Preliminary** parse-only throughput (uncommitted build): ≈ 94 M messages/s of `compute_time` (≈ 10.6 ns per message). The perf-log entry is pending a clean-commit re-run.
+    - Parse-only throughput, from clean commit `01c3899ba688` (1 warm-up + 5 runs, AC power, Best performance): **92.5 M messages/s of `compute_time`, 10.8 ns per message**. This is the first perf-log entry.
+    - The same runs showed that Windows also caches the WSL disk image, so `fincore` alone can't label a run cold or warm (environment.md). This feeds into task 18.
 15. **Next:** task 12, `BookManager<Book>`: routing by locate, symbol table, counters, repeated-R handling.
