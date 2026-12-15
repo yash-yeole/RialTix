@@ -67,6 +67,7 @@ The compilers are installed under their versioned names only; plain `g++` and `c
 | `perf_event_paranoid` | 2 (a user may profile their own processes in user space) |
 | `fincore` (page-cache residency, §9.1) | Installed (`util-linux-extra`, util-linux 2.39.3) |
 | Page cache | **WSL drops it on its own.** The kernel log shows `mini_init (191): drop_caches: 1` five times in the first 3.5 h after boot, and the VM was not restarted. Right after `pigz -t` and `sha256sum` had read the whole `.gz`, `fincore` showed 0 B resident. No `.wslconfig` exists, so this is WSL's default memory reclaim. Consequence: a run is "warm" only if `fincore` says so just before it starts; never assume it from an earlier run. Whether to change the setting is decided with the benchmark protocol (task 18). |
+| Full-day reads (task 11) | **The 11.25 GB raw file never fits in the page cache:** WSL has 7.6 GiB, and at most 6.9 GB of the file was resident before a run. Every full-day run is therefore partly cold. In four runs on 2026-12-15, `read_time` was 24 to 43 s (263 to 473 MB/s) while `compute_time` stayed between 3.9 and 5.4 s. Full-day comparisons use `compute_time` (DESIGN.md §9.1); `read_time` is reported, never compared. |
 
 Without PMU counters, profiling uses the fallbacks from [DESIGN.md §7](DESIGN.md): `perf record -e cpu-clock --call-graph dwarf`, and cachegrind on a prefix.
 

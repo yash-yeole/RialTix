@@ -19,8 +19,8 @@ add_library(rialtix_io STATIC
 add_library(rialtix::io ALIAS rialtix_io)
 target_link_libraries(rialtix_io PUBLIC rialtix::core)
 
-# Everything Nasdaq-specific: framing now; parser and feed loop as they are written.
-# Header-only until the feed loop (task 11) adds a source file.
+# Everything Nasdaq-specific: spec constants, framing, parser and the feed loop. Header-only:
+# the parser and feed loop are templates over the sink.
 add_library(rialtix_itch INTERFACE)
 add_library(rialtix::itch ALIAS rialtix_itch)
-target_link_libraries(rialtix_itch INTERFACE rialtix::core)
+target_link_libraries(rialtix_itch INTERFACE rialtix::core rialtix::io)

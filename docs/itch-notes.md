@@ -79,7 +79,7 @@ Any other type byte is `UnknownType`: skipped by its length prefix and counted. 
 
 **System events (`S`).** Locate is always 0. Event codes arrive in this order: `O` start of messages, `S` start of system hours, `Q` start of market hours (09:30), `M` end of market hours, `E` end of system hours, `C` end of messages. **The last message of the day is always `S` with code `C`.** `itch_stats` checks the order and the final message (task 11).
 
-**Stock Directory (`R`).** Binds a locate to its symbol for the day. `BookManager` records the symbol so that `--track AAPL` can find the locate. `itch_stats` checks that the `stock` field of every `A`/`F` equals the symbol of its locate's `R` (DESIGN.md §7).
+**Stock Directory (`R`).** Binds a locate to its symbol for the day. `BookManager` records the symbol so that `--track AAPL` can find the locate. An `R` can be repeated for a locate already bound: this happens once in the 2019 file, with the same symbol (§10). A repeat must not reset the book. `itch_stats` checks that the `stock` field of every `A`/`F` equals the symbol of its locate's `R` (DESIGN.md §7).
 
 **Add (`A`, `F`).** A new displayed order joins the back of its price level. Side byte `B` = buy, `S` = sell; **any other byte is `BadField`** and the message is not applied. The `stock` field duplicates the locate and is not used by the book. `F`'s MPID attribution is dropped (no MPID books in Phase 1).
 
@@ -128,7 +128,7 @@ The same table applies in OrderBookV1, OrderBookV2 and `tools/ref_book.py`. **Ev
 | Status | Meaning | Expected on the 2019 file |
 |---|---|---|
 | `Event` | A book message, decoded and passed to the sink | — |
-| `Ignored` | A counted-only type with the correct length | — |
+| `Ignored` | `S`, or a counted-only type, with the correct length (the feed loop reads `S`'s event code itself) | — |
 | `Empty` | A frame of length 0 | 0 |
 | `UnknownType` | Type byte not in §4 or §5 | 0 |
 | `BadLength` | Length differs from the type's fixed length | 0 |
@@ -159,15 +159,49 @@ Example (two bids, one ask):
 2817364|AAPL|34200012345678|1500100:200:2,1500000:100:1|1500200:300:1
 ```
 
-## 10. Counts and checks to record from the full day (task 11)
+## 10. Counts and checks from the full day (task 11)
 
-Filled in by `rialtix_itch_stats` on the full file:
+From `rialtix_itch_stats` on the whole raw file (2026-12-15, GCC Release build). Three separate passes gave identical counts.
 
 | Item | Value |
 |---|---|
-| Frames (messages) | _task 11_ |
-| Count per type | _task 11_ |
-| `BadLength`, `UnknownType`, `Empty`, `BadField`, truncated tail | _task 11; expected 0_ |
-| `A`/`F` stock field equals its `R` symbol | _task 11; expected 100%_ |
-| `S` event order `O S Q M E C`; last message `S`/`C` | _task 11_ |
-| Timestamps never decrease | _task 11_ |
+| Frames (messages) | **368,366,634**, using all 11,245,883,092 bytes |
+| Book events (`R A F E C X D U`) | 363,126,929 (98.6%) |
+| `S` and counted-only messages (`Ignored`) | 5,239,705 |
+| `BadLength`, `UnknownType`, `Empty`, `BadField` | **0** each |
+| Truncated tail | **none**: the file ends exactly on a frame boundary |
+| `A`/`F` stock field equals its locate's `R` symbol | **164,696,353 of 164,696,353 (100%)**; no `A`/`F` arrives before its `R` |
+| `S` event order | **`O S Q M E C`**, exactly six `S` messages; the last message is **`S`/`C`** |
+| Timestamps never decrease | **Yes**, 0 decreases. First 03:03:59.687760787, last 20:05:00.000033998 |
+| `R` messages | 8,714 for locates 1 to 8,713. **One locate gets a second `R`**: 1335 (`CFG-D`) at frame 1,781,338, with the same symbol |
+
+**Consequence of the repeated `R`:** `BookManager` must treat a repeated `R` for a locate as a no-op. It must never reset or replace that locate's book; if the symbol were different, count it as an anomaly.
+
+**Count per type**, most frequent first:
+
+| Type | Name | Count | Share |
+|---|---|---:|---:|
+| `A` | Add Order | 162,970,455 | 44.24% |
+| `D` | Order Delete | 158,273,361 | 42.97% |
+| `U` | Order Replace | 27,222,746 | 7.39% |
+| `E` | Order Executed | 8,096,995 | 2.20% |
+| `X` | Order Cancel | 4,669,874 | 1.27% |
+| `I` | NOII | 3,684,511 | 1.00% |
+| `F` | Add Order with MPID | 1,725,898 | 0.47% |
+| `P` | Trade (non-cross) | 1,326,184 | 0.36% |
+| `L` | Market Participant Position | 193,769 | 0.05% |
+| `C` | Order Executed with Price | 158,886 | 0.04% |
+| `Q` | Cross Trade | 17,430 | < 0.01% |
+| `Y` | Reg SHO Restriction | 8,821 | < 0.01% |
+| `H` | Stock Trading Action | 8,805 | < 0.01% |
+| `R` | Stock Directory | 8,714 | < 0.01% |
+| `B` | Broken Trade | 116 | < 0.01% |
+| `J` | LULD Auction Collar | 62 | < 0.01% |
+| `S` | System Event | 6 | < 0.01% |
+| `V` | MWCB Decline Level | 1 | < 0.01% |
+| `W K h N O` | | 0 | |
+
+What this means for the book:
+- Adds and deletes are 87% of all messages, so `add` and `remove` dominate the book's cost.
+- Executions (`E` + `C`) are only 2.2%.
+- Replaces are 7.4%, so their remove-then-add path matters.

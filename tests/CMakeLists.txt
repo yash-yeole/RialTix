@@ -8,7 +8,9 @@ add_executable(rialtix_tests
   book/order_book_random_test.cpp
   book/order_book_v1_invariants_test.cpp
   io/file_reader_test.cpp
-  itch/framing_test.cpp)
+  itch/framing_test.cpp
+  itch/parser_test.cpp
+  itch/feed_test.cpp)
 
 # The pipe tests use a writer thread.
 find_package(Threads REQUIRED)
