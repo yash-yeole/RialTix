@@ -83,7 +83,11 @@ Market data is never committed (DESIGN.md §P2.5).
 | File time (server `Last-Modified`) | 2019-01-31 05:18:15 UTC |
 | `pigz -t` (gzip CRC32 and length over the whole stream) | ✔ PASS on 2026-12-15 (real 63.2 s, user 53.4 s, sys 15.3 s) |
 | sha256 of the `.gz` | `8c97b5b13bc451c012c2466fb7e258da134dab29aa47b67fe7b0088c78e870be` |
-| Uncompressed size and sha256 | _pending: task 7_ |
+| Raw file | `~/rialtix-data/01302019.NASDAQ_ITCH50`, made by `pigz -dc` in 76 s on 2026-12-15 |
+| Raw size | 11,245,883,092 bytes (≈ 11.25 GB); equals the gzip trailer's size mod 2³² (2,655,948,500) |
+| sha256 of the raw file | `1d0972ffc25b35902ccc3f9069aae517da56903d5795f872902b8697315f30c3` (35 s) |
+| First frame | `00 0c` + `S`, locate 0, code `O` (start of messages) at 03:03:59.69 |
+| Last frame | `00 0c` + `S`, locate 0, code `C` (end of messages) at 20:05:00.000034 |
 
 ## Specification
 

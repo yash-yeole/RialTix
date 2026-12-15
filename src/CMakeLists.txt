@@ -12,3 +12,15 @@ add_library(rialtix_book STATIC
   book/order_book_v1.cpp)
 add_library(rialtix::book ALIAS rialtix_book)
 target_link_libraries(rialtix_book PUBLIC rialtix::core)
+
+# Sequential reading from any file descriptor (file, pipe, stdin). Knows nothing about ITCH.
+add_library(rialtix_io STATIC
+  io/file_reader.cpp)
+add_library(rialtix::io ALIAS rialtix_io)
+target_link_libraries(rialtix_io PUBLIC rialtix::core)
+
+# Everything Nasdaq-specific: framing now; parser and feed loop as they are written.
+# Header-only until the feed loop (task 11) adds a source file.
+add_library(rialtix_itch INTERFACE)
+add_library(rialtix::itch ALIAS rialtix_itch)
+target_link_libraries(rialtix_itch INTERFACE rialtix::core)

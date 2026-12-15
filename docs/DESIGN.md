@@ -941,7 +941,7 @@ A continuous live connection is attempted only after Milestone A passes.
 
 | # | Uncertainty | Resolved by / when | If unfavourable |
 |---|---|---|---|
-| 1 | Exact raw size (≈ 11.25 GB inferred; 15.5 GB is the only other candidate) | Task 7 (decompress) | Disk ≈ 26 GB instead of 22 GB; still fits 40 GB |
+| 1 | ~~Exact raw size~~ **Resolved (task 7): 11,245,883,092 bytes**, so the disk budget stays ≈ 22 GB | Task 7 (decompress) | — |
 | 2 | Full-day peak RSS for v1 and v2 | Tasks 13 and 24 | Bigger instance, v2 only on the server, or the tracked-books contingency |
 | 3 | TSC vs `steady_clock` | Task 17 | `steady_clock` is used; numbers are reported either way |
 | 4 | Whether v2 beats v1 overall, and for deep operations | Tasks 23–24 | Stated honestly in the README; no extra optimisation rounds |
@@ -970,4 +970,10 @@ A continuous live connection is attempted only after Milestone A passes.
    - `order_book_random_test.cpp` runs seeded random operations against a naive model; it is typed, so V2 runs it too. 5 seeds × 800 steps by default (1.7 s in Debug); `RIALTIX_RANDOM_STEPS=20000` for a deep run (passed: 100k operations in Release).
    - Fixed a latent bug: `OrderBookV1` was copyable, but a copy's id index would point into the original's queues. Copying is now deleted; moving stays.
    - 43 tests pass in GCC Debug, Clang Debug and Clang Release. The "green in CI" half is confirmed when the user pushes.
-10. **Next:** task 7, decompress the data and write `docs/itch-notes.md`.
+10. **Done (task 7):** raw file decompressed: 11,245,883,092 bytes, sha256 recorded in `docs/environment.md`. The first frame is `S`/`O` and the last is `S`/`C`. `docs/itch-notes.md` written: framing, data types, header, all 23 message layouts, semantics, anomaly policy with precedence, parser statuses, and the snapshot format. A script checked every length and decoded offset against the spec's tables: 0 discrepancies.
+11. **Done (task 8):** `core/endian.hpp` with `load_be<T, N>`, and 6 tests plus compile-time checks (49 tests in total).
+    - **Codegen noted:** a plain byte loop compiles to byte-at-a-time code on GCC 13 (`-O2` and `-O3`). The fold-expression form gives `mov` + `bswap` for 2, 4 and 8 bytes on both compilers.
+    - N = 6 (timestamps) is split into 2 + 4 bytes: 9 instructions on GCC, while Clang falls back to 16 byte-wise instructions.
+    - Details are in the header comment.
+12. **Done (task 9):** `io/FileReader` (any path, a pipe, or `-` for stdin; `read()` only; one buffer of chunk + 65,537 bytes so a straddling frame always fits; the unread tail is moved to the front on refill) and `itch/next_frame` (a zero-copy view or "need more"). 16 new tests (65 in total): frames split across 7-byte reads, zero-length and 65,535-byte frames, truncation inside a payload and inside a length prefix, a 200 KB pipe written in uneven pieces by a thread, stdin left open, and errors. New CMake targets are `rialtix::io` and `rialtix::itch`.
+13. **Next:** task 10, the ITCH parser: decode S R A F E C X D U into core events, and count the other types.
