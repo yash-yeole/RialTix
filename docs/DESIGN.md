@@ -985,4 +985,10 @@ A continuous live connection is attempted only after Milestone A passes.
     - Found: the raw file can't be fully cached in WSL's 7.6 GiB, so `read_time` varies (24–43 s) and comparisons use `compute_time`.
     - Parse-only throughput, from clean commit `01c3899ba688` (1 warm-up + 5 runs, AC power, Best performance): **92.5 M messages/s of `compute_time`, 10.8 ns per message**. This is the first perf-log entry.
     - The same runs showed that Windows also caches the WSL disk image, so `fincore` alone can't label a run cold or warm (environment.md). This feeds into task 18.
-15. **Next:** task 12, `BookManager<Book>`: routing by locate, symbol table, counters, repeated-R handling.
+15. **Done (task 12):** `book/book_manager.hpp`: `BookManager<Book>` with 65,536 books indexed by locate, the symbol table and `find()`, and `BookCounters` (results per operation × `BookResult`, plus `no_instrument`, `undefined_instrument`, directories, repeats, symbol changes, crossed, locked). It also tracks live and peak orders.
+    - **Anomaly log:** the first 20 of each kind go to stderr (configurable), with type, operation, locate, timestamp, ids, price and qty.
+    - **Digest:** 64-bit FNV-1a over every non-empty book's full depth.
+    - A repeated R with the same symbol is a no-op. A changed symbol is counted and adopted. The book is never reset.
+    - Crossed and locked books are counted after accepted adds and replaces only, because only those can create a cross.
+    - 13 typed tests (100 in total).
+16. **Next:** task 13, `rialtix_replay`: CLI, `--book`, `--file -`, `--max-messages`, JSON report schema 1, exit codes, checkpoints, the three timing metrics, and the first full-day v1 run.
